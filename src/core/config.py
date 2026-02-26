@@ -39,6 +39,7 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_use_tls: bool = False
     from_email: str = "notifications@localhost"
+    monitoring_alert_email: str = ""
     notification_webhook_url: str = ""
 
     ic_approval_stages: str = "analyst_review,risk_review,legal_review,ic_vote"

@@ -19,6 +19,7 @@ This repository now runs with **free options only** by default.
 - Optional local LLM mode: `AI_PROVIDER=ollama` (no API key, local model)
 - Optional free cloud mode: `AI_PROVIDER=huggingface` with free-tier token in `AI_API_KEY`
 - Notifications: SMTP (MailHog locally) and generic webhook
+- Optional monitoring email alert target: `MONITORING_ALERT_EMAIL`
 
 ## System Architecture
 
@@ -35,6 +36,7 @@ This repository now runs with **free options only** by default.
 - `scripts/`: DB bootstrap and demo data
 - `docs/`: API and architecture references
 - `tests/`: unit/integration/e2e test suites
+- Deployment runbook: `docs/deployment.md`
 
 ## Backend Setup
 
@@ -83,7 +85,7 @@ VITE_API_BASE_URL=http://localhost:8000/api/v1 npm run dev
 docker compose up --build
 ```
 
-This starts API + Celery worker + Celery beat + Postgres + Redis + ChromaDB + MailHog.
+This starts API + Celery worker + Celery beat + Postgres + Redis + ChromaDB + MailHog + Frontend (`http://localhost:5173`).
 
 ## Free AI Modes
 
@@ -116,6 +118,7 @@ HUGGINGFACE_MODEL=HuggingFaceH4/zephyr-7b-beta
 - Worker entrypoint: `src/tasks/celery_app.py`
 - Background jobs: `src/tasks/jobs.py`
 - Scheduled SLA monitor marks overdue tasks hourly.
+- Scheduled portfolio risk monitor sends alert summaries hourly (email/webhook if configured).
 
 ### Prefect
 
@@ -127,6 +130,7 @@ HUGGINGFACE_MODEL=HuggingFaceH4/zephyr-7b-beta
 
 - `GET /api/v1/monitoring/deals/{deal_id}` returns document/DD/task completion, latest IC decision, and key dates.
 - `GET /api/v1/monitoring/portfolio` returns pipeline status counts, task risk health, and upcoming closes.
+- `POST /api/v1/monitoring/alerts/run` triggers portfolio risk alert scan manually.
 
 ## Security and Compliance Notes
 

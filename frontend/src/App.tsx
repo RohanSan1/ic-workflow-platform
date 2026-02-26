@@ -91,6 +91,7 @@ export default function App() {
   const [commentText, setCommentText] = useState("");
 
   const [packageRecommendation, setPackageRecommendation] = useState<string>("");
+  const [alertSummary, setAlertSummary] = useState<string>("");
 
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("Ready");
@@ -405,6 +406,27 @@ export default function App() {
       setCommentText("");
       setMessage("Comment added");
       await loadDealContext(selectedDeal.id);
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleRunAlertsScan() {
+    setLoading(true);
+    try {
+      const result = await api.runMonitoringAlerts(false);
+      const summary = result.summary ?? {};
+      const overdue = Number(summary.overdue_tasks ?? 0);
+      const approvedAtRisk = Number(summary.approved_deals_with_overdue ?? 0);
+      const text = `${overdue} overdue tasks, ${approvedAtRisk} approved deals at risk`;
+      setAlertSummary(text);
+      setMessage(`Alert scan complete: ${text}`);
+      await loadCore();
+      if (selectedDeal) {
+        await loadDealContext(selectedDeal.id);
+      }
     } catch (error) {
       setMessage((error as Error).message);
     } finally {
@@ -752,6 +774,12 @@ export default function App() {
         <section className="panel split">
           <article>
             <h2>Portfolio Monitoring</h2>
+            <div className="button-row">
+              <button className="button" onClick={handleRunAlertsScan} disabled={loading}>
+                Run Alert Scan
+              </button>
+              {alertSummary && <span className="chip">{alertSummary}</span>}
+            </div>
             {!portfolioMonitoring && <p>No monitoring data loaded yet. Click Sync Data.</p>}
             {portfolioMonitoring && (
               <div className="monitor-grid">

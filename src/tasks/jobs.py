@@ -8,7 +8,8 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
 from src.core.config import get_settings
-from src.models.database import Document, Task
+from src.models.database import Deal, DealStatus, Document, Task
+from src.services.notification_service import NotificationService
 
 settings = get_settings()
 
@@ -20,6 +21,20 @@ def _sync_db_url() -> str:
     if url.startswith("sqlite+aiosqlite"):
         return url.replace("+aiosqlite", "")
     return url
+
+
+def summarize_portfolio_risk(*, deals: list[Deal], tasks: list[Task]) -> dict:
+    overdue_tasks = [task for task in tasks if task.is_overdue]
+    approved_deal_ids = {deal.id for deal in deals if deal.status == DealStatus.APPROVED}
+    approved_deal_ids_at_risk = sorted({task.deal_id for task in overdue_tasks if task.deal_id in approved_deal_ids})
+
+    return {
+        "total_deals": len(deals),
+        "total_tasks": len(tasks),
+        "overdue_tasks": len(overdue_tasks),
+        "approved_deals_with_overdue": len(approved_deal_ids_at_risk),
+        "approved_deal_ids_at_risk": approved_deal_ids_at_risk,
+    }
 
 
 @shared_task(name="src.tasks.jobs.process_document_task")
@@ -59,3 +74,35 @@ def monitor_sla_task() -> dict:
         session.commit()
 
     return {"marked_overdue": marked_overdue, "checked_at": datetime.utcnow().isoformat()}
+
+
+@shared_task(name="src.tasks.jobs.monitor_portfolio_risk_task")
+def monitor_portfolio_risk_task() -> dict:
+    engine = create_engine(_sync_db_url())
+
+    with Session(engine) as session:
+        deals = list(session.execute(select(Deal)).scalars())
+        tasks = list(session.execute(select(Task)).scalars())
+
+    summary = summarize_portfolio_risk(deals=deals, tasks=tasks)
+    summary["checked_at"] = datetime.utcnow().isoformat()
+
+    if summary["overdue_tasks"] <= 0:
+        return summary
+
+    notifier = NotificationService()
+    text = (
+        "Portfolio monitoring alert: "
+        f"{summary['overdue_tasks']} overdue task(s), "
+        f"{summary['approved_deals_with_overdue']} approved deal(s) at risk."
+    )
+
+    if settings.monitoring_alert_email:
+        notifier.send_email(
+            settings.monitoring_alert_email,
+            "IC Workflow Portfolio Risk Alert",
+            text,
+        )
+
+    asyncio.run(notifier.send_webhook(text=text, metadata=summary))
+    return summary

@@ -125,3 +125,52 @@ def test_workflow_bootstrap_and_monitoring_endpoints() -> None:
             "rejected",
             "on_hold",
         }
+
+
+def test_ic_auto_decision_and_alert_scan_endpoint() -> None:
+    with TestClient(app) as client:
+        create_response = client.post(
+            "/api/v1/deals",
+            json={
+                "deal_name": "IC Auto Deal",
+                "target_name": "Auto Target",
+                "deal_type": "equity",
+                "industry": "Infra",
+                "geography": "US",
+            },
+            headers={"X-User": "integration@test.local"},
+        )
+        assert create_response.status_code == 201
+        deal_id = create_response.json()["id"]
+
+        deferred_response = client.post(
+            "/api/v1/ic-decisions",
+            json={
+                "deal_id": deal_id,
+                "meeting_date": "2026-02-26T00:00:00Z",
+                "meeting_attendees": ["a", "b"],
+                "vote_results": {"a": "approve", "b": "approve"},
+            },
+            headers={"X-User": "integration@test.local"},
+        )
+        assert deferred_response.status_code == 201
+        assert deferred_response.json()["decision"] == "deferred"
+
+        approved_response = client.post(
+            "/api/v1/ic-decisions",
+            json={
+                "deal_id": deal_id,
+                "meeting_date": "2026-02-27T00:00:00Z",
+                "meeting_attendees": ["a", "b", "c"],
+                "vote_results": {"a": "approve", "b": "approve", "c": "approve"},
+            },
+            headers={"X-User": "integration@test.local"},
+        )
+        assert approved_response.status_code == 201
+        assert approved_response.json()["decision"] == "approved"
+
+        alerts_response = client.post("/api/v1/monitoring/alerts/run")
+        assert alerts_response.status_code == 200
+        payload = alerts_response.json()
+        assert payload["queued"] is False
+        assert "summary" in payload

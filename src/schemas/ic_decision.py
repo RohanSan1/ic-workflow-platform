@@ -11,7 +11,7 @@ class ICDecisionCreate(BaseModel):
     deal_id: int
     meeting_date: datetime
     meeting_attendees: list[str] = Field(default_factory=list)
-    decision: str
+    decision: str | None = None
     vote_results: dict[str, str] = Field(default_factory=dict)
     decision_rationale: str | None = None
     key_discussion_points: list[str] | None = None

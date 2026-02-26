@@ -1,11 +1,14 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
 from src.database.session import get_db
 from src.schemas.monitoring import DealMonitoringRead, PortfolioMonitoringRead
 from src.services.monitoring_service import MonitoringService
+from src.tasks.jobs import monitor_portfolio_risk_task
 
 router = APIRouter()
 monitoring_service = MonitoringService()
@@ -29,3 +32,21 @@ async def get_portfolio_monitoring_snapshot(
 ) -> PortfolioMonitoringRead:
     payload = await monitoring_service.portfolio_monitoring_snapshot(db)
     return PortfolioMonitoringRead(**payload)
+
+
+class RunAlertsResponse(BaseModel):
+    queued: bool
+    task_id: str | None = None
+    summary: dict | None = None
+
+
+@router.post("/alerts/run", response_model=RunAlertsResponse)
+async def run_monitoring_alerts(
+    use_async_worker: bool = Query(default=False),
+) -> RunAlertsResponse:
+    if use_async_worker:
+        async_result = monitor_portfolio_risk_task.delay()
+        return RunAlertsResponse(queued=True, task_id=async_result.id)
+
+    summary = await run_in_threadpool(monitor_portfolio_risk_task)
+    return RunAlertsResponse(queued=False, summary=summary)

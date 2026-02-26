@@ -134,4 +134,11 @@ export const api = {
     ),
   getDealMonitoring: (dealId: number) => request<DealMonitoring>(`/monitoring/deals/${dealId}`),
   getPortfolioMonitoring: () => request<PortfolioMonitoring>("/monitoring/portfolio"),
+  runMonitoringAlerts: (useAsyncWorker = false) =>
+    request<{ queued: boolean; task_id?: string; summary?: Record<string, unknown> }>(
+      `/monitoring/alerts/run?use_async_worker=${useAsyncWorker}`,
+      {
+        method: "POST",
+      },
+    ),
 };

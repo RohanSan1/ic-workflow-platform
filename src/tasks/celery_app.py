@@ -23,7 +23,11 @@ celery_app.conf.update(
         "sla-monitor-hourly": {
             "task": "src.tasks.jobs.monitor_sla_task",
             "schedule": 3600.0,
-        }
+        },
+        "portfolio-risk-monitor-hourly": {
+            "task": "src.tasks.jobs.monitor_portfolio_risk_task",
+            "schedule": 3600.0,
+        },
     },
 )
 

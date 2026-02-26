@@ -43,6 +43,7 @@ Base URL: `/api/v1`
 ## Monitoring
 - `GET /monitoring/deals/{deal_id}`
 - `GET /monitoring/portfolio`
+- `POST /monitoring/alerts/run?use_async_worker=false|true`
 
 ## Audit
 - `GET /audit?entity_type={deal|document|task|ic_decision}&entity_id={id}`
