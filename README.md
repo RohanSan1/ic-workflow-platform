@@ -102,6 +102,8 @@ Stress test script and latest report:
 - [scripts/stress_test.py](scripts/stress_test.py)
 - [docs/reports/stress-test-report-2026-02-26.md](docs/reports/stress-test-report-2026-02-26.md)
 - [docs/reports/artifacts/stress-results-2026-02-26.json](docs/reports/artifacts/stress-results-2026-02-26.json)
+- Visual presentation built from stress artifacts only:
+  - [docs/reports/stress-visual-demo-2026-02-26.md](docs/reports/stress-visual-demo-2026-02-26.md)
 
 ## Compliance and governance
 - Audit model: [docs/compliance-audit-model.md](docs/compliance-audit-model.md)
