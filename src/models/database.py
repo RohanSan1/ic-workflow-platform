@@ -1,10 +1,8 @@
-from __future__ import annotations
-
 import enum
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Enum as SQLEnum, Float, ForeignKey, Integer, JSON, String, Text
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import Boolean, Column, DateTime, Enum as SQLEnum, Float, ForeignKey, Integer, JSON, String, Text
+from sqlalchemy.orm import relationship
 
 from src.database.base import Base
 
@@ -40,188 +38,188 @@ class TaskPriority(str, enum.Enum):
 class Deal(Base):
     __tablename__ = "deals"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    deal_name: Mapped[str] = mapped_column(String(200), nullable=False)
-    deal_type: Mapped[str | None] = mapped_column(String(50))
+    id = Column(Integer, primary_key=True)
+    deal_name = Column(String(200), nullable=False)
+    deal_type = Column(String(50))
 
-    target_name: Mapped[str] = mapped_column(String(200), nullable=False)
-    industry: Mapped[str | None] = mapped_column(String(100))
-    geography: Mapped[str | None] = mapped_column(String(100))
+    target_name = Column(String(200), nullable=False)
+    industry = Column(String(100))
+    geography = Column(String(100))
 
-    deal_size: Mapped[float | None] = mapped_column(Float)
-    valuation: Mapped[float | None] = mapped_column(Float)
-    currency: Mapped[str] = mapped_column(String(10), default="USD")
+    deal_size = Column(Float)
+    valuation = Column(Float)
+    currency = Column(String(10), default="USD")
 
-    source: Mapped[str | None] = mapped_column(String(100))
-    originator: Mapped[str | None] = mapped_column(String(100))
+    source = Column(String(100))
+    originator = Column(String(100))
 
-    status: Mapped[DealStatus] = mapped_column(SQLEnum(DealStatus), default=DealStatus.SUBMITTED)
-    current_stage: Mapped[str | None] = mapped_column(String(100))
-    priority: Mapped[TaskPriority] = mapped_column(SQLEnum(TaskPriority), default=TaskPriority.MEDIUM)
+    status = Column(SQLEnum(DealStatus), default=DealStatus.SUBMITTED)
+    current_stage = Column(String(100))
+    priority = Column(SQLEnum(TaskPriority), default=TaskPriority.MEDIUM)
 
-    submitted_date: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
-    target_close_date: Mapped[datetime | None] = mapped_column(DateTime)
-    actual_close_date: Mapped[datetime | None] = mapped_column(DateTime)
+    submitted_date = Column(DateTime, default=datetime.utcnow)
+    target_close_date = Column(DateTime)
+    actual_close_date = Column(DateTime)
 
-    investment_thesis: Mapped[str | None] = mapped_column(Text)
-    key_risks: Mapped[list[str] | None] = mapped_column(JSON)
-    key_opportunities: Mapped[list[str] | None] = mapped_column(JSON)
-    extracted_metrics: Mapped[dict | None] = mapped_column(JSON)
+    investment_thesis = Column(Text)
+    key_risks = Column(JSON)
+    key_opportunities = Column(JSON)
+    extracted_metrics = Column(JSON)
 
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
-    updated_at: Mapped[datetime | None] = mapped_column(DateTime, onupdate=datetime.utcnow)
-    created_by: Mapped[str | None] = mapped_column(String(100))
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, onupdate=datetime.utcnow)
+    created_by = Column(String(100))
 
-    documents: Mapped[list[Document]] = relationship(back_populates="deal", cascade="all, delete-orphan")
-    tasks: Mapped[list[Task]] = relationship(back_populates="deal", cascade="all, delete-orphan")
-    dd_items: Mapped[list[DDItem]] = relationship(back_populates="deal", cascade="all, delete-orphan")
-    ic_decisions: Mapped[list[ICDecision]] = relationship(back_populates="deal", cascade="all, delete-orphan")
-    comments: Mapped[list[Comment]] = relationship(back_populates="deal", cascade="all, delete-orphan")
+    documents = relationship("Document", back_populates="deal", cascade="all, delete-orphan")
+    tasks = relationship("Task", back_populates="deal", cascade="all, delete-orphan")
+    dd_items = relationship("DDItem", back_populates="deal", cascade="all, delete-orphan")
+    ic_decisions = relationship("ICDecision", back_populates="deal", cascade="all, delete-orphan")
+    comments = relationship("Comment", back_populates="deal", cascade="all, delete-orphan")
 
 
 class Document(Base):
     __tablename__ = "documents"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    deal_id: Mapped[int] = mapped_column(ForeignKey("deals.id"), nullable=False)
+    id = Column(Integer, primary_key=True)
+    deal_id = Column(Integer, ForeignKey("deals.id"), nullable=False)
 
-    filename: Mapped[str] = mapped_column(String(500), nullable=False)
-    file_path: Mapped[str] = mapped_column(String(1000), nullable=False)
-    file_size: Mapped[int | None] = mapped_column(Integer)
-    file_type: Mapped[str | None] = mapped_column(String(50))
-    document_type: Mapped[DocumentType | None] = mapped_column(SQLEnum(DocumentType))
+    filename = Column(String(500), nullable=False)
+    file_path = Column(String(1000), nullable=False)
+    file_size = Column(Integer)
+    file_type = Column(String(50))
+    document_type = Column(SQLEnum(DocumentType))
 
-    is_processed: Mapped[bool] = mapped_column(Boolean, default=False)
-    processing_status: Mapped[str | None] = mapped_column(String(50))
-    processing_started_at: Mapped[datetime | None] = mapped_column(DateTime)
-    processing_completed_at: Mapped[datetime | None] = mapped_column(DateTime)
-    processing_error: Mapped[str | None] = mapped_column(Text)
+    is_processed = Column(Boolean, default=False)
+    processing_status = Column(String(50))
+    processing_started_at = Column(DateTime)
+    processing_completed_at = Column(DateTime)
+    processing_error = Column(Text)
 
-    raw_text: Mapped[str | None] = mapped_column(Text)
-    structured_data: Mapped[dict | None] = mapped_column(JSON)
-    embedding_ids: Mapped[list[str] | None] = mapped_column(JSON)
+    raw_text = Column(Text)
+    structured_data = Column(JSON)
+    embedding_ids = Column(JSON)
 
-    uploaded_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
-    uploaded_by: Mapped[str | None] = mapped_column(String(100))
+    uploaded_at = Column(DateTime, default=datetime.utcnow)
+    uploaded_by = Column(String(100))
 
-    deal: Mapped[Deal] = relationship(back_populates="documents")
+    deal = relationship("Deal", back_populates="documents")
 
 
 class DDItem(Base):
     __tablename__ = "dd_items"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    deal_id: Mapped[int] = mapped_column(ForeignKey("deals.id"), nullable=False)
+    id = Column(Integer, primary_key=True)
+    deal_id = Column(Integer, ForeignKey("deals.id"), nullable=False)
 
-    category: Mapped[str | None] = mapped_column(String(100))
-    item_name: Mapped[str] = mapped_column(String(500), nullable=False)
-    description: Mapped[str | None] = mapped_column(Text)
+    category = Column(String(100))
+    item_name = Column(String(500), nullable=False)
+    description = Column(Text)
 
-    required_documents: Mapped[list[str] | None] = mapped_column(JSON)
-    is_mandatory: Mapped[bool] = mapped_column(Boolean, default=True)
+    required_documents = Column(JSON)
+    is_mandatory = Column(Boolean, default=True)
 
-    status: Mapped[str | None] = mapped_column(String(50), default="not_started")
-    completion_percentage: Mapped[float] = mapped_column(Float, default=0.0)
+    status = Column(String(50), default="not_started")
+    completion_percentage = Column(Float, default=0.0)
 
-    findings: Mapped[str | None] = mapped_column(Text)
-    red_flags: Mapped[list[str] | None] = mapped_column(JSON)
-    risk_rating: Mapped[str | None] = mapped_column(String(20))
+    findings = Column(Text)
+    red_flags = Column(JSON)
+    risk_rating = Column(String(20))
 
-    assigned_to: Mapped[str | None] = mapped_column(String(100))
-    due_date: Mapped[datetime | None] = mapped_column(DateTime)
-    completed_date: Mapped[datetime | None] = mapped_column(DateTime)
+    assigned_to = Column(String(100))
+    due_date = Column(DateTime)
+    completed_date = Column(DateTime)
 
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
-    updated_at: Mapped[datetime | None] = mapped_column(DateTime, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, onupdate=datetime.utcnow)
 
-    deal: Mapped[Deal] = relationship(back_populates="dd_items")
+    deal = relationship("Deal", back_populates="dd_items")
 
 
 class Task(Base):
     __tablename__ = "tasks"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    deal_id: Mapped[int] = mapped_column(ForeignKey("deals.id"), nullable=False)
+    id = Column(Integer, primary_key=True)
+    deal_id = Column(Integer, ForeignKey("deals.id"), nullable=False)
 
-    task_type: Mapped[str | None] = mapped_column(String(100))
-    task_name: Mapped[str] = mapped_column(String(500), nullable=False)
-    description: Mapped[str | None] = mapped_column(Text)
+    task_type = Column(String(100))
+    task_name = Column(String(500), nullable=False)
+    description = Column(Text)
 
-    assigned_to: Mapped[str | None] = mapped_column(String(100))
-    status: Mapped[str | None] = mapped_column(String(50), default="pending")
-    priority: Mapped[TaskPriority] = mapped_column(SQLEnum(TaskPriority), default=TaskPriority.MEDIUM)
+    assigned_to = Column(String(100))
+    status = Column(String(50), default="pending")
+    priority = Column(SQLEnum(TaskPriority), default=TaskPriority.MEDIUM)
 
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
-    due_date: Mapped[datetime | None] = mapped_column(DateTime)
-    started_at: Mapped[datetime | None] = mapped_column(DateTime)
-    completed_at: Mapped[datetime | None] = mapped_column(DateTime)
-    is_overdue: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    due_date = Column(DateTime)
+    started_at = Column(DateTime)
+    completed_at = Column(DateTime)
+    is_overdue = Column(Boolean, default=False)
 
-    depends_on_task_ids: Mapped[list[int] | None] = mapped_column(JSON)
-    blocks_task_ids: Mapped[list[int] | None] = mapped_column(JSON)
+    depends_on_task_ids = Column(JSON)
+    blocks_task_ids = Column(JSON)
 
-    completion_notes: Mapped[str | None] = mapped_column(Text)
-    completed_by: Mapped[str | None] = mapped_column(String(100))
+    completion_notes = Column(Text)
+    completed_by = Column(String(100))
 
-    deal: Mapped[Deal] = relationship(back_populates="tasks")
+    deal = relationship("Deal", back_populates="tasks")
 
 
 class ICDecision(Base):
     __tablename__ = "ic_decisions"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    deal_id: Mapped[int] = mapped_column(ForeignKey("deals.id"), nullable=False)
+    id = Column(Integer, primary_key=True)
+    deal_id = Column(Integer, ForeignKey("deals.id"), nullable=False)
 
-    meeting_date: Mapped[datetime] = mapped_column(DateTime, nullable=False)
-    meeting_attendees: Mapped[list[str] | None] = mapped_column(JSON)
+    meeting_date = Column(DateTime, nullable=False)
+    meeting_attendees = Column(JSON)
 
-    decision: Mapped[str | None] = mapped_column(String(50))
-    vote_results: Mapped[dict | None] = mapped_column(JSON)
-    approval_percentage: Mapped[float | None] = mapped_column(Float)
+    decision = Column(String(50))
+    vote_results = Column(JSON)
+    approval_percentage = Column(Float)
 
-    decision_rationale: Mapped[str | None] = mapped_column(Text)
-    key_discussion_points: Mapped[list[str] | None] = mapped_column(JSON)
-    conditions: Mapped[list[str] | None] = mapped_column(JSON)
+    decision_rationale = Column(Text)
+    key_discussion_points = Column(JSON)
+    conditions = Column(JSON)
 
-    action_items: Mapped[list[str] | None] = mapped_column(JSON)
+    action_items = Column(JSON)
 
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
-    recorded_by: Mapped[str | None] = mapped_column(String(100))
+    created_at = Column(DateTime, default=datetime.utcnow)
+    recorded_by = Column(String(100))
 
-    deal: Mapped[Deal] = relationship(back_populates="ic_decisions")
+    deal = relationship("Deal", back_populates="ic_decisions")
 
 
 class Comment(Base):
     __tablename__ = "comments"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    deal_id: Mapped[int] = mapped_column(ForeignKey("deals.id"), nullable=False)
+    id = Column(Integer, primary_key=True)
+    deal_id = Column(Integer, ForeignKey("deals.id"), nullable=False)
 
-    user: Mapped[str] = mapped_column(String(100), nullable=False)
-    comment_text: Mapped[str] = mapped_column(Text, nullable=False)
-    tagged_section: Mapped[str | None] = mapped_column(String(100))
+    user = Column(String(100), nullable=False)
+    comment_text = Column(Text, nullable=False)
+    tagged_section = Column(String(100))
 
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
-    edited_at: Mapped[datetime | None] = mapped_column(DateTime)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    edited_at = Column(DateTime)
 
-    deal: Mapped[Deal] = relationship(back_populates="comments")
+    deal = relationship("Deal", back_populates="comments")
 
 
 class AuditLog(Base):
     __tablename__ = "audit_logs"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    id = Column(Integer, primary_key=True)
 
-    entity_type: Mapped[str] = mapped_column(String(50))
-    entity_id: Mapped[int] = mapped_column(Integer)
-    action: Mapped[str] = mapped_column(String(100))
+    entity_type = Column(String(50))
+    entity_id = Column(Integer)
+    action = Column(String(100))
 
-    user: Mapped[str] = mapped_column(String(100), nullable=False)
-    user_role: Mapped[str | None] = mapped_column(String(50))
+    user = Column(String(100), nullable=False)
+    user_role = Column(String(50))
 
-    before_state: Mapped[dict | None] = mapped_column(JSON)
-    after_state: Mapped[dict | None] = mapped_column(JSON)
+    before_state = Column(JSON)
+    after_state = Column(JSON)
 
-    timestamp: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
-    ip_address: Mapped[str | None] = mapped_column(String(50))
-    user_agent: Mapped[str | None] = mapped_column(String(500))
+    timestamp = Column(DateTime, default=datetime.utcnow, nullable=False)
+    ip_address = Column(String(50))
+    user_agent = Column(String(500))
