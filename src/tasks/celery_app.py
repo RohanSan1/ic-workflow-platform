@@ -29,6 +29,7 @@ celery_app.conf.update(
             "schedule": 3600.0,
         },
     },
+    imports=("src.tasks.jobs",),
 )
 
 celery_app.autodiscover_tasks(["src.tasks"])

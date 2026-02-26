@@ -1,0 +1,1 @@
+{"status":"ok","timestamp":"2026-02-26T12:47:53.330887","checks":{"database":"up","redis":"up","celery_broker":"up","celery_worker":"up"},"details":{}}

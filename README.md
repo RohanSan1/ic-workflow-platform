@@ -98,6 +98,10 @@ curl -s http://localhost:8000/api/v1/deals \
 
 Logging guide: [docs/logging.md](docs/logging.md)
 Deployment and hardening: [docs/deployment.md](docs/deployment.md)
+Stress test script and latest report:
+- [scripts/stress_test.py](scripts/stress_test.py)
+- [docs/reports/stress-test-report-2026-02-26.md](docs/reports/stress-test-report-2026-02-26.md)
+- [docs/reports/artifacts/stress-results-2026-02-26.json](docs/reports/artifacts/stress-results-2026-02-26.json)
 
 ## Compliance and governance
 - Audit model: [docs/compliance-audit-model.md](docs/compliance-audit-model.md)

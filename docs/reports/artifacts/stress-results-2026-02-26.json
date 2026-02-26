@@ -1,0 +1,666 @@
+{
+  "generated_at_utc": "2026-02-26T12:47:40.895592+00:00",
+  "base_url": "http://localhost:8000",
+  "seed": 20260226,
+  "health_precheck": {
+    "status_code": 200,
+    "payload": {
+      "status": "ok",
+      "timestamp": "2026-02-26T12:46:38.360286",
+      "checks": {
+        "database": "up",
+        "redis": "up",
+        "celery_broker": "up",
+        "celery_worker": "up"
+      },
+      "details": {}
+    }
+  },
+  "config": {
+    "read_requests": 2200,
+    "read_concurrency": 55,
+    "deal_requests": 1500,
+    "deal_concurrency": 40,
+    "write_workflows": 90,
+    "write_concurrency": 12,
+    "async_alert_requests": 320,
+    "async_alert_concurrency": 32
+  },
+  "scenarios": [
+    {
+      "name": "read_heavy",
+      "duration_s": 54.793005416,
+      "total_requests": 2200,
+      "total_success": 2200,
+      "total_failures": 0,
+      "success_rate": 1.0,
+      "throughput_rps": 40.1511102246927,
+      "notes": {
+        "total_requests": 2200,
+        "concurrency": 55
+      },
+      "endpoints": {
+        "alerts": {
+          "name": "alerts",
+          "requests": 222,
+          "successes": 222,
+          "failures": 0,
+          "success_rate": 1.0,
+          "throughput_rps": 4.051612031764445,
+          "latency_ms": {
+            "min": 18.98266699999951,
+            "avg": 1033.8778851306306,
+            "p50": 397.47843800000004,
+            "p90": 2113.9209414,
+            "p95": 2223.185874699995,
+            "p99": 3730.71751507,
+            "max": 4413.306124999998
+          },
+          "status_codes": {
+            "200": 222
+          },
+          "exception_count": 0,
+          "exception_samples": []
+        },
+        "audit": {
+          "name": "audit",
+          "requests": 234,
+          "successes": 234,
+          "failures": 0,
+          "success_rate": 1.0,
+          "throughput_rps": 4.270618087535496,
+          "latency_ms": {
+            "min": 5.8130840000032435,
+            "avg": 1178.9112461410255,
+            "p50": 1657.537416500002,
+            "p90": 2078.9241747999986,
+            "p95": 2175.6255620499996,
+            "p99": 4216.9167392799945,
+            "max": 4408.5670420000015
+          },
+          "status_codes": {
+            "200": 234
+          },
+          "exception_count": 0,
+          "exception_samples": []
+        },
+        "deals": {
+          "name": "deals",
+          "requests": 433,
+          "successes": 433,
+          "failures": 0,
+          "success_rate": 1.0,
+          "throughput_rps": 7.902468512405426,
+          "latency_ms": {
+            "min": 4.683500000000507,
+            "avg": 1023.669715644342,
+            "p50": 482.79425000000487,
+            "p90": 2067.356174799999,
+            "p95": 2180.620575000002,
+            "p99": 3367.0763100000067,
+            "max": 4414.496999999998
+          },
+          "status_codes": {
+            "200": 433
+          },
+          "exception_count": 0,
+          "exception_samples": []
+        },
+        "demo_users": {
+          "name": "demo_users",
+          "requests": 230,
+          "successes": 230,
+          "failures": 0,
+          "success_rate": 1.0,
+          "throughput_rps": 4.197616068945146,
+          "latency_ms": {
+            "min": 0.9585839999992629,
+            "avg": 13.688532765217449,
+            "p50": 4.498937999999342,
+            "p90": 17.038721400002462,
+            "p95": 69.95503330000052,
+            "p99": 217.85662842999938,
+            "max": 239.1785000000013
+          },
+          "status_codes": {
+            "200": 230
+          },
+          "exception_count": 0,
+          "exception_samples": []
+        },
+        "health": {
+          "name": "health",
+          "requests": 209,
+          "successes": 209,
+          "failures": 0,
+          "success_rate": 1.0,
+          "throughput_rps": 3.8143554713458063,
+          "latency_ms": {
+            "min": 2187.0724159999995,
+            "avg": 4693.108824976077,
+            "p50": 4273.954417000001,
+            "p90": 6277.881083400001,
+            "p95": 6382.1428836000005,
+            "p99": 6492.756141359996,
+            "max": 6730.148833999998
+          },
+          "status_codes": {
+            "200": 209
+          },
+          "exception_count": 0,
+          "exception_samples": []
+        },
+        "portfolio": {
+          "name": "portfolio",
+          "requests": 428,
+          "successes": 428,
+          "failures": 0,
+          "success_rate": 1.0,
+          "throughput_rps": 7.811215989167489,
+          "latency_ms": {
+            "min": 14.396582999999907,
+            "avg": 1105.36870757243,
+            "p50": 701.7371459999999,
+            "p90": 2135.8783377000027,
+            "p95": 2275.242527299999,
+            "p99": 3867.297614500005,
+            "max": 4433.625583000001
+          },
+          "status_codes": {
+            "200": 428
+          },
+          "exception_count": 0,
+          "exception_samples": []
+        },
+        "tasks": {
+          "name": "tasks",
+          "requests": 444,
+          "successes": 444,
+          "failures": 0,
+          "success_rate": 1.0,
+          "throughput_rps": 8.10322406352889,
+          "latency_ms": {
+            "min": 15.339833999998831,
+            "avg": 1064.0156912995496,
+            "p50": 524.6646875000001,
+            "p90": 2128.1857955999994,
+            "p95": 2206.83818135,
+            "p99": 4015.1471566199953,
+            "max": 4418.043333
+          },
+          "status_codes": {
+            "200": 444
+          },
+          "exception_count": 0,
+          "exception_samples": []
+        }
+      }
+    },
+    {
+      "name": "deal_monitoring_fanout_pre_writes",
+      "duration_s": 4.430426749999995,
+      "total_requests": 1500,
+      "total_success": 1500,
+      "total_failures": 0,
+      "success_rate": 1.0,
+      "throughput_rps": 338.5678366085167,
+      "notes": {
+        "total_requests": 1500,
+        "concurrency": 40,
+        "deal_pool": 50
+      },
+      "endpoints": {
+        "deal_dd_items": {
+          "name": "deal_dd_items",
+          "requests": 292,
+          "successes": 292,
+          "failures": 0,
+          "success_rate": 1.0,
+          "throughput_rps": 65.90787219312459,
+          "latency_ms": {
+            "min": 11.381417000002614,
+            "avg": 106.21856979794511,
+            "p50": 62.9325420000022,
+            "p90": 238.25127079999598,
+            "p95": 341.271487499999,
+            "p99": 668.5829719400006,
+            "max": 793.4026249999988
+          },
+          "status_codes": {
+            "200": 292
+          },
+          "exception_count": 0,
+          "exception_samples": []
+        },
+        "deal_decisions": {
+          "name": "deal_decisions",
+          "requests": 314,
+          "successes": 314,
+          "failures": 0,
+          "success_rate": 1.0,
+          "throughput_rps": 70.87353379671616,
+          "latency_ms": {
+            "min": 11.363000000002899,
+            "avg": 109.46220964968167,
+            "p50": 61.943416500000126,
+            "p90": 290.91132510000006,
+            "p95": 359.86694769999684,
+            "p99": 603.1967337499996,
+            "max": 806.572291000002
+          },
+          "status_codes": {
+            "200": 314
+          },
+          "exception_count": 0,
+          "exception_samples": []
+        },
+        "deal_documents": {
+          "name": "deal_documents",
+          "requests": 297,
+          "successes": 297,
+          "failures": 0,
+          "success_rate": 1.0,
+          "throughput_rps": 67.0364316484863,
+          "latency_ms": {
+            "min": 10.771750000003522,
+            "avg": 119.09428242087529,
+            "p50": 57.40841699999777,
+            "p90": 322.2565997999994,
+            "p95": 419.41647539999565,
+            "p99": 658.954486360001,
+            "max": 1023.8908330000029
+          },
+          "status_codes": {
+            "200": 297
+          },
+          "exception_count": 0,
+          "exception_samples": []
+        },
+        "deal_monitoring": {
+          "name": "deal_monitoring",
+          "requests": 303,
+          "successes": 303,
+          "failures": 0,
+          "success_rate": 1.0,
+          "throughput_rps": 68.39070299492037,
+          "latency_ms": {
+            "min": 12.092875000000447,
+            "avg": 130.84973748844905,
+            "p50": 69.75708399999547,
+            "p90": 313.20094159999894,
+            "p95": 450.55163329999743,
+            "p99": 701.9857180000049,
+            "max": 1504.4383749999995
+          },
+          "status_codes": {
+            "200": 303
+          },
+          "exception_count": 0,
+          "exception_samples": []
+        },
+        "deal_tasks": {
+          "name": "deal_tasks",
+          "requests": 294,
+          "successes": 294,
+          "failures": 0,
+          "success_rate": 1.0,
+          "throughput_rps": 66.35929597526928,
+          "latency_ms": {
+            "min": 10.111082999998189,
+            "avg": 102.858182931973,
+            "p50": 54.326771500001314,
+            "p90": 257.32840000000215,
+            "p95": 345.3973039500037,
+            "p99": 672.2678449999968,
+            "max": 928.0579169999967
+          },
+          "status_codes": {
+            "200": 294
+          },
+          "exception_count": 0,
+          "exception_samples": []
+        }
+      }
+    },
+    {
+      "name": "mixed_writes",
+      "duration_s": 1.950097042000003,
+      "total_requests": 630,
+      "total_success": 630,
+      "total_failures": 0,
+      "success_rate": 1.0,
+      "throughput_rps": 323.06084591250766,
+      "notes": {
+        "workflows": 90,
+        "concurrency": 12,
+        "created_deals": 90
+      },
+      "endpoints": {
+        "bootstrap_dd": {
+          "name": "bootstrap_dd",
+          "requests": 90,
+          "successes": 90,
+          "failures": 0,
+          "success_rate": 1.0,
+          "throughput_rps": 46.15154941607253,
+          "latency_ms": {
+            "min": 17.68591700000144,
+            "avg": 46.365489366666104,
+            "p50": 29.778895499998015,
+            "p90": 97.42482879999699,
+            "p95": 111.73368979999907,
+            "p99": 150.46655048999733,
+            "max": 150.86745899999698
+          },
+          "status_codes": {
+            "201": 90
+          },
+          "exception_count": 0,
+          "exception_samples": []
+        },
+        "complete_task": {
+          "name": "complete_task",
+          "requests": 90,
+          "successes": 90,
+          "failures": 0,
+          "success_rate": 1.0,
+          "throughput_rps": 46.15154941607253,
+          "latency_ms": {
+            "min": 4.232375000000843,
+            "avg": 32.60118334444455,
+            "p50": 28.451666499996975,
+            "p90": 53.4491961999983,
+            "p95": 82.04377295000035,
+            "p99": 97.95940288000025,
+            "max": 105.39820800000399
+          },
+          "status_codes": {
+            "200": 90
+          },
+          "exception_count": 0,
+          "exception_samples": []
+        },
+        "create_comment": {
+          "name": "create_comment",
+          "requests": 90,
+          "successes": 90,
+          "failures": 0,
+          "success_rate": 1.0,
+          "throughput_rps": 46.15154941607253,
+          "latency_ms": {
+            "min": 11.629542000001436,
+            "avg": 27.9804953333335,
+            "p50": 22.503582999998883,
+            "p90": 47.17150829999926,
+            "p95": 59.75791700000349,
+            "p99": 83.21684552000463,
+            "max": 84.65004100000328
+          },
+          "status_codes": {
+            "201": 90
+          },
+          "exception_count": 0,
+          "exception_samples": []
+        },
+        "create_deal": {
+          "name": "create_deal",
+          "requests": 90,
+          "successes": 90,
+          "failures": 0,
+          "success_rate": 1.0,
+          "throughput_rps": 46.15154941607253,
+          "latency_ms": {
+            "min": 12.371000000001686,
+            "avg": 43.69805837777794,
+            "p50": 26.769749999999704,
+            "p90": 104.29647470000276,
+            "p95": 133.65498124999954,
+            "p99": 168.1033726399985,
+            "max": 168.59520799999927
+          },
+          "status_codes": {
+            "201": 90
+          },
+          "exception_count": 0,
+          "exception_samples": []
+        },
+        "create_task": {
+          "name": "create_task",
+          "requests": 90,
+          "successes": 90,
+          "failures": 0,
+          "success_rate": 1.0,
+          "throughput_rps": 46.15154941607253,
+          "latency_ms": {
+            "min": 8.256957999996928,
+            "avg": 35.7720102333334,
+            "p50": 28.922375000004052,
+            "p90": 61.71178780000304,
+            "p95": 80.41896035000205,
+            "p99": 94.27318526000155,
+            "max": 123.93258300000554
+          },
+          "status_codes": {
+            "201": 90
+          },
+          "exception_count": 0,
+          "exception_samples": []
+        },
+        "deal_monitoring": {
+          "name": "deal_monitoring",
+          "requests": 90,
+          "successes": 90,
+          "failures": 0,
+          "success_rate": 1.0,
+          "throughput_rps": 46.15154941607253,
+          "latency_ms": {
+            "min": 3.188790999999469,
+            "avg": 29.1461380111108,
+            "p50": 21.044645500001735,
+            "p90": 56.46365869999821,
+            "p95": 80.5897103499987,
+            "p99": 103.84501650000196,
+            "max": 104.90033399999987
+          },
+          "status_codes": {
+            "200": 90
+          },
+          "exception_count": 0,
+          "exception_samples": []
+        },
+        "transition_deal": {
+          "name": "transition_deal",
+          "requests": 90,
+          "successes": 90,
+          "failures": 0,
+          "success_rate": 1.0,
+          "throughput_rps": 46.15154941607253,
+          "latency_ms": {
+            "min": 12.954000000000576,
+            "avg": 38.909569055555295,
+            "p50": 29.403124999998198,
+            "p90": 78.14142949999837,
+            "p95": 89.38644650000177,
+            "p99": 107.54121100999546,
+            "max": 117.09962499999449
+          },
+          "status_codes": {
+            "200": 90
+          },
+          "exception_count": 0,
+          "exception_samples": []
+        }
+      }
+    },
+    {
+      "name": "deal_monitoring_fanout_post_writes",
+      "duration_s": 0.9985214159999956,
+      "total_requests": 750,
+      "total_success": 750,
+      "total_failures": 0,
+      "success_rate": 1.0,
+      "throughput_rps": 751.1105800859491,
+      "notes": {
+        "total_requests": 750,
+        "concurrency": 40,
+        "deal_pool": 50
+      },
+      "endpoints": {
+        "deal_dd_items": {
+          "name": "deal_dd_items",
+          "requests": 147,
+          "successes": 147,
+          "failures": 0,
+          "success_rate": 1.0,
+          "throughput_rps": 147.21767369684602,
+          "latency_ms": {
+            "min": 7.93208400000367,
+            "avg": 52.76514340135991,
+            "p50": 32.20449999999886,
+            "p90": 129.49533339999707,
+            "p95": 173.08468310000003,
+            "p99": 253.43234317999853,
+            "max": 266.42508300000145
+          },
+          "status_codes": {
+            "200": 147
+          },
+          "exception_count": 0,
+          "exception_samples": []
+        },
+        "deal_decisions": {
+          "name": "deal_decisions",
+          "requests": 148,
+          "successes": 148,
+          "failures": 0,
+          "success_rate": 1.0,
+          "throughput_rps": 148.21915447029397,
+          "latency_ms": {
+            "min": 9.128875000001813,
+            "avg": 48.07656254729788,
+            "p50": 32.37877100000475,
+            "p90": 103.00805879999687,
+            "p95": 124.0855353999969,
+            "p99": 161.6136099999992,
+            "max": 393.08466699999656
+          },
+          "status_codes": {
+            "200": 148
+          },
+          "exception_count": 0,
+          "exception_samples": []
+        },
+        "deal_documents": {
+          "name": "deal_documents",
+          "requests": 144,
+          "successes": 144,
+          "failures": 0,
+          "success_rate": 1.0,
+          "throughput_rps": 144.21323137650222,
+          "latency_ms": {
+            "min": 8.705665999997336,
+            "avg": 56.56978093055513,
+            "p50": 41.7133124999971,
+            "p90": 111.51041679999595,
+            "p95": 152.53442320000337,
+            "p99": 231.137065499996,
+            "max": 265.59354200000485
+          },
+          "status_codes": {
+            "200": 144
+          },
+          "exception_count": 0,
+          "exception_samples": []
+        },
+        "deal_monitoring": {
+          "name": "deal_monitoring",
+          "requests": 154,
+          "successes": 154,
+          "failures": 0,
+          "success_rate": 1.0,
+          "throughput_rps": 154.22803911098157,
+          "latency_ms": {
+            "min": 9.152000000000271,
+            "avg": 49.21262042857174,
+            "p50": 35.163729000004196,
+            "p90": 109.44853770000194,
+            "p95": 140.26261435000075,
+            "p99": 184.6439075400009,
+            "max": 235.65741700000586
+          },
+          "status_codes": {
+            "200": 154
+          },
+          "exception_count": 0,
+          "exception_samples": []
+        },
+        "deal_tasks": {
+          "name": "deal_tasks",
+          "requests": 157,
+          "successes": 157,
+          "failures": 0,
+          "success_rate": 1.0,
+          "throughput_rps": 157.23248143132534,
+          "latency_ms": {
+            "min": 9.2272919999985,
+            "avg": 48.023626108280624,
+            "p50": 36.98537500000043,
+            "p90": 104.86140819999719,
+            "p95": 124.48026640000757,
+            "p99": 153.75694452000346,
+            "max": 183.12358300000398
+          },
+          "status_codes": {
+            "200": 157
+          },
+          "exception_count": 0,
+          "exception_samples": []
+        }
+      }
+    },
+    {
+      "name": "async_alert_trigger",
+      "duration_s": 0.43790491699999734,
+      "total_requests": 320,
+      "total_success": 320,
+      "total_failures": 0,
+      "success_rate": 1.0,
+      "throughput_rps": 730.752242272726,
+      "notes": {
+        "total_requests": 320,
+        "concurrency": 32
+      },
+      "endpoints": {
+        "queue_alert_run": {
+          "name": "queue_alert_run",
+          "requests": 320,
+          "successes": 320,
+          "failures": 0,
+          "success_rate": 1.0,
+          "throughput_rps": 730.752242272726,
+          "latency_ms": {
+            "min": 7.598375000000601,
+            "avg": 40.82464349687509,
+            "p50": 30.14710449999569,
+            "p90": 80.53213810000135,
+            "p95": 116.15249759999386,
+            "p99": 165.57327048000133,
+            "max": 268.55183399999305
+          },
+          "status_codes": {
+            "200": 320
+          },
+          "exception_count": 0,
+          "exception_samples": []
+        }
+      }
+    }
+  ],
+  "overall": {
+    "total_requests": 5400,
+    "total_success": 5400,
+    "total_failures": 0,
+    "success_rate": 1.0,
+    "throughput_rps": 86.24826440682939
+  }
+}

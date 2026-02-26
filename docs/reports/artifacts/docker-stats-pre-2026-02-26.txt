@@ -1,0 +1,9 @@
+NAME                                   CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O
+ic-workflow-platform-celery_beat-1     0.00%     72.63MiB / 1.913GiB   3.71%     1.1kB / 126B      98.3kB / 541kB
+ic-workflow-platform-api-1             1.39%     215.3MiB / 1.913GiB   10.99%    8.04MB / 7.55MB   147kB / 1.04MB
+ic-workflow-platform-celery_worker-1   0.10%     303.1MiB / 1.913GiB   15.47%    27.1MB / 1.66MB   1.62MB / 520kB
+ic-workflow-platform-frontend-1        0.30%     129.5MiB / 1.913GiB   6.61%     37.3MB / 1.76MB   138MB / 151MB
+ic-workflow-platform-redis-1           0.74%     5.559MiB / 1.913GiB   0.28%     6.52MB / 4.54MB   14.5MB / 8.19kB
+ic-workflow-platform-postgres-1        2.98%     123.5MiB / 1.913GiB   6.30%     8.01MB / 43.2MB   78.9MB / 78MB
+ic-workflow-platform-chromadb-1        0.00%     12.25MiB / 1.913GiB   0.63%     5.06kB / 126B     31.5MB / 295kB
+ic-workflow-platform-mailhog-1         0.00%     22.49MiB / 1.913GiB   1.15%     5.74kB / 19.3kB   17.4MB / 0B
