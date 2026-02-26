@@ -64,3 +64,5 @@ pytest-cov==6.0.0
 loguru==0.7.2
 sentry-sdk==2.18.0
 prometheus-client==0.21.0
+# Backport for Python <3.10 tooling environments
+eval_type_backport==0.2.0; python_version < "3.10"

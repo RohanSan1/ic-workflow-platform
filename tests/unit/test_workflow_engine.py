@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from src.models.database import DealStatus
 from src.workflows.state_machine import DealWorkflowEngine
 

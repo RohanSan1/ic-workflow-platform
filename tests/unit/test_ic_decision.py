@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from src.api.routes.ic_decisions import compute_approval_percentage
 
 
