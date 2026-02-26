@@ -1,0 +1,33 @@
+version: 1
+firm: Demo Capital
+items:
+  - category: Financial
+    item_name: Quality of earnings review
+    description: Validate revenue recognition, one-off adjustments, and accounting policy consistency.
+    required_documents: [financial_statements]
+    is_mandatory: true
+  - category: Financial
+    item_name: Cash flow durability analysis
+    description: Test recurring cash generation, working-capital drag, and covenant sensitivity.
+    required_documents: [financial_statements, offering_memo]
+    is_mandatory: true
+  - category: Legal
+    item_name: Corporate and contractual diligence
+    description: Review governance docs, material contracts, and litigation disclosures.
+    required_documents: [legal_docs, offering_memo]
+    is_mandatory: true
+  - category: Operational
+    item_name: Operating model resilience
+    description: Assess leadership bench, process controls, and scaling bottlenecks.
+    required_documents: [pitch_deck, dd_questionnaire]
+    is_mandatory: true
+  - category: Risk
+    item_name: Cybersecurity and data risk review
+    description: Validate cyber posture, incident history, and data governance controls.
+    required_documents: [dd_questionnaire]
+    is_mandatory: true
+  - category: ESG
+    item_name: ESG and reputational risk screen
+    description: Identify material ESG controversies and concentration of reputational risk.
+    required_documents: [dd_questionnaire]
+    is_mandatory: false

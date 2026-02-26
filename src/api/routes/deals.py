@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.api.deps import get_actor
+from src.api.deps import get_actor, get_actor_role
 from src.database.session import get_db
 from src.models.database import Deal
 from src.schemas.deal import DealCreate, DealRead, DealUpdate
@@ -20,6 +20,7 @@ async def create_deal(
     payload: DealCreate,
     db: AsyncSession = Depends(get_db),
     actor: str = Depends(get_actor),
+    actor_role: str | None = Depends(get_actor_role),
 ) -> Deal:
     deal = Deal(**payload.model_dump(exclude_none=True))
     db.add(deal)
@@ -32,6 +33,7 @@ async def create_deal(
         entity_id=deal.id,
         action="created",
         user=actor,
+        user_role=actor_role,
         after_state={"deal_name": deal.deal_name, "status": deal.status.value},
     )
     return deal
@@ -61,6 +63,7 @@ async def update_deal(
     payload: DealUpdate,
     db: AsyncSession = Depends(get_db),
     actor: str = Depends(get_actor),
+    actor_role: str | None = Depends(get_actor_role),
 ) -> Deal:
     deal = await db.get(Deal, deal_id)
     if deal is None:
@@ -84,6 +87,7 @@ async def update_deal(
         entity_id=deal.id,
         action="updated",
         user=actor,
+        user_role=actor_role,
         before_state=before_state,
         after_state={"status": deal.status.value, "priority": deal.priority.value, "current_stage": deal.current_stage},
     )
@@ -95,6 +99,7 @@ async def delete_deal(
     deal_id: int,
     db: AsyncSession = Depends(get_db),
     actor: str = Depends(get_actor),
+    actor_role: str | None = Depends(get_actor_role),
 ) -> Response:
     deal = await db.get(Deal, deal_id)
     if deal is None:
@@ -109,6 +114,7 @@ async def delete_deal(
         entity_id=deal_id,
         action="deleted",
         user=actor,
+        user_role=actor_role,
     )
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -8,7 +8,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
 from src.core.config import get_settings
-from src.models.database import Deal, DealStatus, Document, Task
+from src.models.database import Deal, DealStatus, MonitoringAlert, Task
 from src.services.notification_service import NotificationService
 
 settings = get_settings()
@@ -79,7 +79,6 @@ def monitor_sla_task() -> dict:
 @shared_task(name="src.tasks.jobs.monitor_portfolio_risk_task")
 def monitor_portfolio_risk_task() -> dict:
     engine = create_engine(_sync_db_url())
-
     with Session(engine) as session:
         deals = list(session.execute(select(Deal)).scalars())
         tasks = list(session.execute(select(Task)).scalars())
@@ -87,8 +86,36 @@ def monitor_portfolio_risk_task() -> dict:
     summary = summarize_portfolio_risk(deals=deals, tasks=tasks)
     summary["checked_at"] = datetime.utcnow().isoformat()
 
-    if summary["overdue_tasks"] <= 0:
-        return summary
+    with Session(engine) as session:
+        if summary["overdue_tasks"] > 0:
+            existing_alert = session.execute(
+                select(MonitoringAlert).where(
+                    MonitoringAlert.source == "portfolio_risk_auto",
+                    MonitoringAlert.status == "open",
+                )
+            ).scalar_one_or_none()
+
+            message = (
+                f"{summary['overdue_tasks']} overdue task(s) and "
+                f"{summary['approved_deals_with_overdue']} approved deal(s) at risk."
+            )
+
+            if existing_alert is None:
+                session.add(
+                    MonitoringAlert(
+                        deal_id=None,
+                        severity="high",
+                        title="Portfolio Risk Alert",
+                        message=message,
+                        source="portfolio_risk_auto",
+                        status="open",
+                        details=summary,
+                    )
+                )
+            else:
+                existing_alert.message = message
+                existing_alert.details = summary
+            session.commit()
 
     notifier = NotificationService()
     text = (
@@ -97,12 +124,13 @@ def monitor_portfolio_risk_task() -> dict:
         f"{summary['approved_deals_with_overdue']} approved deal(s) at risk."
     )
 
-    if settings.monitoring_alert_email:
+    if summary["overdue_tasks"] > 0 and settings.monitoring_alert_email:
         notifier.send_email(
             settings.monitoring_alert_email,
             "IC Workflow Portfolio Risk Alert",
             text,
         )
 
-    asyncio.run(notifier.send_webhook(text=text, metadata=summary))
+    if summary["overdue_tasks"] > 0:
+        asyncio.run(notifier.send_webhook(text=text, metadata=summary))
     return summary

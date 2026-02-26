@@ -36,10 +36,11 @@ def teardown_module() -> None:
 
 def test_health_endpoint() -> None:
     with TestClient(app) as client:
-        response = client.get("/api/v1/health")
+        response = client.get("/health")
         assert response.status_code == 200
         payload = response.json()
-        assert payload["status"] == "ok"
+        assert payload["status"] in {"ok", "degraded", "down"}
+        assert "database" in payload["checks"]
 
 
 def test_create_and_list_deals() -> None:

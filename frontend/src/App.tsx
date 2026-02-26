@@ -1,15 +1,18 @@
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import { api } from "./api";
 import type {
   AuditLogItem,
+  Branding,
   CommentItem,
   DDItem,
   Deal,
   DealMonitoring,
   DealStatus,
+  DemoUser,
   DocumentItem,
   ICDecision,
+  MonitoringAlert,
   PortfolioMonitoring,
   Task,
 } from "./types";
@@ -73,8 +76,13 @@ export default function App() {
   const [decisions, setDecisions] = useState<ICDecision[]>([]);
   const [comments, setComments] = useState<CommentItem[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
+  const [alerts, setAlerts] = useState<MonitoringAlert[]>([]);
   const [portfolioMonitoring, setPortfolioMonitoring] = useState<PortfolioMonitoring | null>(null);
   const [dealMonitoring, setDealMonitoring] = useState<DealMonitoring | null>(null);
+  const [demoUsers, setDemoUsers] = useState<DemoUser[]>([]);
+  const [branding, setBranding] = useState<Branding>({ firm_name: "Demo Capital" });
+  const [brandingFile, setBrandingFile] = useState<File | null>(null);
+  const [selectedActor, setSelectedActor] = useState(api.getActor().xUser);
 
   const [selectedDealId, setSelectedDealId] = useState<number | null>(null);
 
@@ -112,20 +120,70 @@ export default function App() {
     ] as const;
   }, []);
 
+  useEffect(() => {
+    void initializePage();
+  }, []);
+
+  async function initializePage() {
+    setLoading(true);
+    try {
+      const [users, brandingPayload] = await Promise.all([api.listDemoUsers(), api.getBranding()]);
+      setDemoUsers(users);
+      setBranding(brandingPayload);
+      if (users.length > 0) {
+        api.setActor(users[0].x_user, users[0].role);
+        setSelectedActor(users[0].x_user);
+      }
+      await loadCore();
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function loadCore() {
     setLoading(true);
     try {
-      const [dealData, taskData, decisionData, portfolioData] = await Promise.all([
+      const [dealData, taskData, decisionData, portfolioData, alertData] = await Promise.all([
         api.listDeals(),
         api.listTasks(),
         api.listDecisions(),
         api.getPortfolioMonitoring(),
+        api.listMonitoringAlerts(),
       ]);
       setDeals(dealData);
       setTasks(taskData);
       setDecisions(decisionData);
       setPortfolioMonitoring(portfolioData);
+      setAlerts(alertData);
       setMessage(`Loaded ${dealData.length} deals`);
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleActorChange(nextActor: string) {
+    setSelectedActor(nextActor);
+    const matched = demoUsers.find((user) => user.x_user === nextActor);
+    api.setActor(nextActor, matched?.role ?? "User");
+    setMessage(`Acting as ${matched?.display_name ?? nextActor}`);
+  }
+
+  async function handleLogoUpload(event: FormEvent) {
+    event.preventDefault();
+    if (!brandingFile) {
+      setMessage("Pick a logo file first");
+      return;
+    }
+    setLoading(true);
+    try {
+      const payload = await api.uploadBrandingLogo(brandingFile);
+      setBranding(payload);
+      setBrandingFile(null);
+      setMessage("Brand logo uploaded");
     } catch (error) {
       setMessage((error as Error).message);
     } finally {
@@ -137,7 +195,7 @@ export default function App() {
     setLoading(true);
     setSelectedDealId(dealId);
     try {
-      const [ddData, documentData, taskData, commentData, auditData, monitoringData, decisionData] = await Promise.all([
+      const [ddData, documentData, taskData, commentData, auditData, monitoringData, decisionData, alertData] = await Promise.all([
         api.listDdItems(dealId),
         api.listDocuments(dealId),
         api.listTasks(dealId),
@@ -145,6 +203,7 @@ export default function App() {
         api.listAuditLogs(dealId),
         api.getDealMonitoring(dealId),
         api.listDecisions(dealId),
+        api.listMonitoringAlerts(dealId),
       ]);
       setDdItems(ddData);
       setDocuments(documentData);
@@ -153,6 +212,7 @@ export default function App() {
       setAuditLogs(auditData);
       setDealMonitoring(monitoringData);
       setDecisions(decisionData);
+      setAlerts(alertData);
       setMessage(`Loaded execution context for deal #${dealId}`);
     } catch (error) {
       setMessage((error as Error).message);
@@ -324,7 +384,7 @@ export default function App() {
       await api.updateTask(task.id, {
         status: "completed",
         completed_at: new Date().toISOString(),
-        completed_by: "frontend@ic-platform.local",
+        completed_by: api.getActor().xUser,
       });
       setMessage(`Task #${task.id} marked complete`);
       if (selectedDeal) {
@@ -347,21 +407,25 @@ export default function App() {
     }
 
     const voteResults: Record<string, string> = {};
-    decisionForm.approvals_csv
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean)
-      .forEach((name) => {
-        voteResults[name] = "approve";
-      });
+    const voterRoles: Record<string, string> = {};
 
-    decisionForm.rejections_csv
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean)
-      .forEach((name) => {
-        voteResults[name] = "reject";
-      });
+    const parseVotes = (csv: string, vote: "approve" | "reject") => {
+      csv
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean)
+        .forEach((raw) => {
+          const [nameToken, roleToken] = raw.split(":").map((part) => part.trim());
+          const voterName = nameToken || raw;
+          voteResults[voterName] = vote;
+          if (roleToken) {
+            voterRoles[voterName] = roleToken;
+          }
+        });
+    };
+
+    parseVotes(decisionForm.approvals_csv, "approve");
+    parseVotes(decisionForm.rejections_csv, "reject");
 
     setLoading(true);
     try {
@@ -374,8 +438,9 @@ export default function App() {
           .filter(Boolean),
         decision: decisionForm.decision,
         vote_results: voteResults,
+        voter_roles: Object.keys(voterRoles).length > 0 ? voterRoles : undefined,
         decision_rationale: decisionForm.decision_rationale || undefined,
-        recorded_by: "frontend@ic-platform.local",
+        recorded_by: api.getActor().xUser,
       });
       setMessage("IC decision recorded");
       await Promise.all([loadCore(), loadDealContext(selectedDeal.id)]);
@@ -400,7 +465,7 @@ export default function App() {
     try {
       await api.createComment({
         deal_id: selectedDeal.id,
-        user: "frontend@ic-platform.local",
+        user: api.getActor().xUser,
         comment_text: commentText.trim(),
       });
       setCommentText("");
@@ -439,12 +504,34 @@ export default function App() {
       <header className="hero">
         <div>
           <p className="eyebrow">Unified Investment Operating System</p>
-          <h1>IC Workflow Command Center</h1>
+          <h1>{branding.firm_name} IC Workflow Command Center</h1>
           <p className="hero-copy">Deal intake, DD execution, IC approval, and monitoring in one control plane.</p>
+          <div className="hero-meta">
+            {branding.firm_logo_url && <img src={branding.firm_logo_url} className="firm-logo" alt={`${branding.firm_name} logo`} />}
+            <label>
+              Acting as
+              <select value={selectedActor} onChange={(event) => void handleActorChange(event.target.value)}>
+                {!demoUsers.length && <option value={selectedActor}>{selectedActor}</option>}
+                {demoUsers.map((user) => (
+                  <option key={user.x_user} value={user.x_user}>
+                    {user.role} · {user.display_name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         </div>
-        <button className="button button-primary" onClick={loadCore} disabled={loading}>
-          {loading ? "Syncing..." : "Sync Data"}
-        </button>
+        <div className="hero-actions">
+          <button className="button button-primary" onClick={loadCore} disabled={loading}>
+            {loading ? "Syncing..." : "Sync Data"}
+          </button>
+          <form className="logo-upload" onSubmit={handleLogoUpload}>
+            <input type="file" accept=".png,.jpg,.jpeg,.svg,.webp" onChange={(event) => setBrandingFile(event.target.files?.[0] ?? null)} />
+            <button className="button" type="submit" disabled={!brandingFile || loading}>
+              Upload Logo
+            </button>
+          </form>
+        </div>
       </header>
 
       <nav className="tabs">
@@ -795,17 +882,42 @@ export default function App() {
                   <strong>Overdue Tasks</strong>
                   <span>{portfolioMonitoring.task_health.overdue}</span>
                 </div>
+                <div className="metric-card">
+                  <strong>Deals Missing IC Decision</strong>
+                  <span>{portfolioMonitoring.deals_without_ic_decision_count}</span>
+                </div>
+                <div className="metric-card">
+                  <strong>Open Alerts</strong>
+                  <span>{alerts.filter((item) => item.status === "open").length}</span>
+                </div>
               </div>
             )}
             {portfolioMonitoring && (
-              <ul className="list">
-                {Object.entries(portfolioMonitoring.status_counts).map(([status, count]) => (
-                  <li key={status}>
-                    <strong>{status}</strong>
-                    <span>{count}</span>
-                  </li>
-                ))}
-              </ul>
+              <>
+                <h3>Counts By Stage</h3>
+                <ul className="list">
+                  {Object.entries(portfolioMonitoring.status_counts).map(([status, count]) => (
+                    <li key={status}>
+                      <strong>{status}</strong>
+                      <span>{count}</span>
+                    </li>
+                  ))}
+                </ul>
+                <h3>Deals Lacking IC Decision</h3>
+                <ul className="list">
+                  {portfolioMonitoring.deals_without_ic_decision.map((deal) => (
+                    <li key={deal.deal_id}>
+                      <strong>
+                        #{deal.deal_id} {deal.deal_name}
+                      </strong>
+                      <span>
+                        {deal.status} {deal.current_stage ? `· ${deal.current_stage}` : ""}
+                      </span>
+                    </li>
+                  ))}
+                  {!portfolioMonitoring.deals_without_ic_decision.length && <li>All IC-required deals have a decision.</li>}
+                </ul>
+              </>
             )}
           </article>
 
@@ -844,8 +956,28 @@ export default function App() {
                   <strong>Overdue Tasks</strong>
                   <span>{dealMonitoring.tasks.overdue}</span>
                 </div>
+                <div className="metric-card">
+                  <strong>Open Alerts</strong>
+                  <span>{dealMonitoring.open_alerts}</span>
+                </div>
               </div>
             )}
+            <h3>Open Monitoring Alerts</h3>
+            <ul className="list">
+              {alerts
+                .filter((alert) => !alert.deal_id || alert.deal_id === selectedDealId)
+                .slice(0, 6)
+                .map((alert) => (
+                  <li key={alert.id} className={alert.severity === "high" ? "overdue" : ""}>
+                    <strong>{alert.title}</strong>
+                    <span>
+                      {alert.severity} · {new Date(alert.created_at).toLocaleString()}
+                    </span>
+                    <p>{alert.message}</p>
+                  </li>
+                ))}
+              {!alerts.length && <li>No monitoring alerts.</li>}
+            </ul>
           </article>
         </section>
       )}

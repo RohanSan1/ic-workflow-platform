@@ -7,42 +7,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models.database import DDItem, Deal, DealStatus, Task
 from src.services.audit_service import log_audit_event
+from src.services.dd_checklist_service import DDChecklistService
 from src.workflows.state_machine import DealWorkflowEngine
 
 
 class WorkflowService:
     def __init__(self) -> None:
         self.engine = DealWorkflowEngine()
-        self.dd_templates: tuple[dict, ...] = (
-            {
-                "category": "Financial",
-                "item_name": "Quality of earnings review",
-                "description": "Validate revenue recognition, non-recurring items, and normalization adjustments.",
-                "required_documents": ["financial_statements"],
-                "is_mandatory": True,
-            },
-            {
-                "category": "Legal",
-                "item_name": "Corporate and contractual diligence",
-                "description": "Review governance docs, material contracts, and pending legal matters.",
-                "required_documents": ["legal_docs", "offering_memo"],
-                "is_mandatory": True,
-            },
-            {
-                "category": "Operational",
-                "item_name": "Operating model resilience",
-                "description": "Assess leadership depth, process maturity, and scaling constraints.",
-                "required_documents": ["pitch_deck"],
-                "is_mandatory": True,
-            },
-            {
-                "category": "ESG",
-                "item_name": "ESG and reputational risk screen",
-                "description": "Evaluate ESG posture and identify material reputational exposures.",
-                "required_documents": ["dd_questionnaire"],
-                "is_mandatory": False,
-            },
-        )
+        self.checklist = DDChecklistService()
 
     async def transition_deal(
         self,
@@ -51,6 +23,7 @@ class WorkflowService:
         deal: Deal,
         target_status: DealStatus,
         actor: str,
+        actor_role: str | None = None,
         reason: str | None = None,
     ) -> Deal:
         if not self.engine.can_transition(deal.status, target_status):
@@ -82,13 +55,21 @@ class WorkflowService:
             entity_id=deal.id,
             action="status_transition",
             user=actor,
+            user_role=actor_role,
             before_state={"status": previous_status.value},
             after_state={"status": deal.status.value, "reason": reason},
         )
 
         return deal
 
-    async def bootstrap_dd_items(self, db: AsyncSession, *, deal_id: int, actor: str) -> tuple[int, int]:
+    async def bootstrap_dd_items(
+        self,
+        db: AsyncSession,
+        *,
+        deal_id: int,
+        actor: str,
+        actor_role: str | None = None,
+    ) -> tuple[int, int]:
         deal = await db.get(Deal, deal_id)
         if deal is None:
             raise ValueError(f"Deal {deal_id} not found")
@@ -98,7 +79,7 @@ class WorkflowService:
         existing_names = {item.item_name.strip().lower() for item in existing_items}
 
         created = 0
-        for template in self.dd_templates:
+        for template in self.checklist.load_templates():
             normalized_name = template["item_name"].strip().lower()
             if normalized_name in existing_names:
                 continue
@@ -126,6 +107,7 @@ class WorkflowService:
             entity_id=deal_id,
             action="bootstrap_checklist",
             user=actor,
+            user_role=actor_role,
             after_state={"created_items": created, "total_items": len(existing_names)},
         )
 

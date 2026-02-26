@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
 from src.database.session import get_db
-from src.schemas.monitoring import DealMonitoringRead, PortfolioMonitoringRead
+from src.schemas.monitoring import DealMonitoringRead, MonitoringAlertRead, PortfolioMonitoringRead
 from src.services.monitoring_service import MonitoringService
 from src.tasks.jobs import monitor_portfolio_risk_task
 
@@ -32,6 +32,14 @@ async def get_portfolio_monitoring_snapshot(
 ) -> PortfolioMonitoringRead:
     payload = await monitoring_service.portfolio_monitoring_snapshot(db)
     return PortfolioMonitoringRead(**payload)
+
+
+@router.get("/alerts", response_model=list[MonitoringAlertRead])
+async def list_monitoring_alerts(
+    deal_id: int | None = Query(default=None),
+    db: AsyncSession = Depends(get_db),
+) -> list[MonitoringAlertRead]:
+    return await monitoring_service.list_alerts(db, deal_id=deal_id)
 
 
 class RunAlertsResponse(BaseModel):

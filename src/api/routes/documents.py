@@ -5,7 +5,7 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.api.deps import get_actor
+from src.api.deps import get_actor, get_actor_role
 from src.database.session import get_db
 from src.models.database import Document, DocumentType
 from src.schemas.document import DocumentRead
@@ -24,6 +24,7 @@ async def upload_document(
     file: UploadFile = File(...),
     db: AsyncSession = Depends(get_db),
     actor: str = Depends(get_actor),
+    actor_role: str | None = Depends(get_actor_role),
 ) -> DocumentRead:
     try:
         document = await service.upload_document(
@@ -43,6 +44,7 @@ async def upload_document(
         entity_id=document.id,
         action="uploaded",
         user=actor,
+        user_role=actor_role,
         after_state={"filename": document.filename, "document_type": document.document_type.value if document.document_type else None},
     )
 
@@ -63,6 +65,7 @@ async def process_document(
     use_async_worker: bool = Query(default=False),
     db: AsyncSession = Depends(get_db),
     actor: str = Depends(get_actor),
+    actor_role: str | None = Depends(get_actor_role),
 ) -> DocumentRead:
     if use_async_worker:
         document = await db.get(Document, document_id)
@@ -80,6 +83,7 @@ async def process_document(
             entity_id=document.id,
             action="queued_for_processing",
             user=actor,
+            user_role=actor_role,
             after_state={"queued_at": datetime.utcnow().isoformat()},
         )
         return document
@@ -95,6 +99,7 @@ async def process_document(
         entity_id=document.id,
         action="processed",
         user=actor,
+        user_role=actor_role,
         after_state={"processed_at": datetime.utcnow().isoformat(), "status": document.processing_status},
     )
     return document

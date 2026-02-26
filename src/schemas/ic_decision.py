@@ -13,6 +13,7 @@ class ICDecisionCreate(BaseModel):
     meeting_attendees: list[str] = Field(default_factory=list)
     decision: str | None = None
     vote_results: dict[str, str] = Field(default_factory=dict)
+    voter_roles: dict[str, str] = Field(default_factory=dict)
     decision_rationale: str | None = None
     key_discussion_points: list[str] | None = None
     conditions: list[str] | None = None

@@ -2,10 +2,12 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from src.api.routes import audit, comments, deals, dd_items, documents, health, ic_decisions, monitoring, tasks, workflows
+from src.api.routes import audit, branding, comments, deals, dd_items, demo, documents, health, ic_decisions, monitoring, tasks, workflows
 
 api_router = APIRouter()
 api_router.include_router(health.router, prefix="/health", tags=["health"])
+api_router.include_router(demo.router, prefix="/demo", tags=["demo"])
+api_router.include_router(branding.router, prefix="/branding", tags=["branding"])
 api_router.include_router(deals.router, prefix="/deals", tags=["deals"])
 api_router.include_router(documents.router, prefix="/documents", tags=["documents"])
 api_router.include_router(tasks.router, prefix="/tasks", tags=["tasks"])

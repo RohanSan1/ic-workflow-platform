@@ -4,6 +4,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
+from src.schemas.common import ORMModel
+
 
 class ProgressSummary(BaseModel):
     total: int
@@ -42,6 +44,7 @@ class DealMonitoringRead(BaseModel):
     documents: ProgressSummary
     dd_items: ProgressSummary
     tasks: TaskHealthSummary
+    open_alerts: int = 0
     latest_ic_decision: ICDecisionSnapshot | None = None
     key_dates: DealKeyDates
     generated_at: datetime
@@ -67,6 +70,26 @@ class UpcomingCloseItem(BaseModel):
     status: str
 
 
+class DealWithoutDecisionItem(BaseModel):
+    deal_id: int
+    deal_name: str
+    status: str
+    current_stage: str | None = None
+
+
+class MonitoringAlertRead(ORMModel):
+    id: int
+    deal_id: int | None = None
+    severity: str
+    title: str
+    message: str
+    source: str
+    status: str
+    details: dict | None = None
+    created_at: datetime
+    resolved_at: datetime | None = None
+
+
 class PortfolioMonitoringRead(BaseModel):
     generated_at: datetime
     total_deals: int
@@ -74,3 +97,5 @@ class PortfolioMonitoringRead(BaseModel):
     task_health: PortfolioTaskHealth
     approved_deals_at_risk: list[ApprovedDealRiskItem]
     upcoming_closes_30d: list[UpcomingCloseItem]
+    deals_without_ic_decision_count: int
+    deals_without_ic_decision: list[DealWithoutDecisionItem]

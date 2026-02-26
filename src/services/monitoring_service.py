@@ -6,7 +6,7 @@ from typing import Any
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.models.database import DDItem, Deal, DealStatus, Document, ICDecision, Task
+from src.models.database import DDItem, Deal, DealStatus, Document, ICDecision, MonitoringAlert, Task
 
 
 class MonitoringService:
@@ -22,6 +22,15 @@ class MonitoringService:
         )
         dd_items = list((await db.execute(select(DDItem).where(DDItem.deal_id == deal_id))).scalars())
         tasks = list((await db.execute(select(Task).where(Task.deal_id == deal_id))).scalars())
+        alerts = list(
+            (
+                await db.execute(
+                    select(MonitoringAlert)
+                    .where(MonitoringAlert.deal_id == deal_id, MonitoringAlert.status == "open")
+                    .order_by(desc(MonitoringAlert.created_at))
+                )
+            ).scalars()
+        )
         latest_decision = (
             await db.execute(
                 select(ICDecision)
@@ -66,6 +75,7 @@ class MonitoringService:
                 "overdue": len(overdue_tasks),
                 "overdue_task_ids": [task.id for task in overdue_tasks],
             },
+            "open_alerts": len(alerts),
             "latest_ic_decision": (
                 {
                     "id": latest_decision.id,
@@ -88,6 +98,7 @@ class MonitoringService:
     async def portfolio_monitoring_snapshot(self, db: AsyncSession) -> dict[str, Any]:
         deals = list((await db.execute(select(Deal))).scalars())
         tasks = list((await db.execute(select(Task))).scalars())
+        ic_decisions = list((await db.execute(select(ICDecision))).scalars())
 
         status_counts: dict[str, int] = {status.value: 0 for status in DealStatus}
         for deal in deals:
@@ -126,6 +137,18 @@ class MonitoringService:
             if deal.target_close_date is not None and now <= deal.target_close_date <= cutoff
         ]
 
+        deal_ids_with_decisions = {decision.deal_id for decision in ic_decisions}
+        deals_without_decisions = [
+            {
+                "deal_id": deal.id,
+                "deal_name": deal.deal_name,
+                "status": deal.status.value,
+                "current_stage": deal.current_stage,
+            }
+            for deal in deals
+            if deal.id not in deal_ids_with_decisions and deal.status in {DealStatus.IC_PENDING, DealStatus.APPROVED, DealStatus.REJECTED}
+        ]
+
         return {
             "generated_at": now,
             "total_deals": len(deals),
@@ -137,7 +160,41 @@ class MonitoringService:
             },
             "approved_deals_at_risk": approved_deals_at_risk,
             "upcoming_closes_30d": sorted(upcoming_closes, key=lambda item: item["target_close_date"] or now),
+            "deals_without_ic_decision_count": len(deals_without_decisions),
+            "deals_without_ic_decision": deals_without_decisions,
         }
+
+    async def list_alerts(self, db: AsyncSession, *, deal_id: int | None = None) -> list[MonitoringAlert]:
+        statement = select(MonitoringAlert).order_by(desc(MonitoringAlert.created_at))
+        if deal_id is not None:
+            statement = statement.where(MonitoringAlert.deal_id == deal_id)
+        result = await db.execute(statement)
+        return list(result.scalars().all())
+
+    async def create_alert(
+        self,
+        db: AsyncSession,
+        *,
+        title: str,
+        message: str,
+        severity: str = "medium",
+        source: str = "monitoring",
+        deal_id: int | None = None,
+        details: dict[str, Any] | None = None,
+    ) -> MonitoringAlert:
+        alert = MonitoringAlert(
+            deal_id=deal_id,
+            severity=severity,
+            title=title,
+            message=message,
+            source=source,
+            status="open",
+            details=details or {},
+        )
+        db.add(alert)
+        await db.commit()
+        await db.refresh(alert)
+        return alert
 
 
 def _ratio(numerator: int, denominator: int) -> float:

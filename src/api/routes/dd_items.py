@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.api.deps import get_actor
+from src.api.deps import get_actor, get_actor_role
 from src.database.session import get_db
 from src.models.database import DDItem
 from src.schemas.dd_item import DDItemCreate, DDItemRead, DDItemUpdate
@@ -18,6 +18,7 @@ async def create_dd_item(
     payload: DDItemCreate,
     db: AsyncSession = Depends(get_db),
     actor: str = Depends(get_actor),
+    actor_role: str | None = Depends(get_actor_role),
 ) -> DDItem:
     item = DDItem(**payload.model_dump())
     db.add(item)
@@ -30,6 +31,7 @@ async def create_dd_item(
         entity_id=item.id,
         action="created",
         user=actor,
+        user_role=actor_role,
     )
     return item
 
@@ -51,6 +53,7 @@ async def update_dd_item(
     payload: DDItemUpdate,
     db: AsyncSession = Depends(get_db),
     actor: str = Depends(get_actor),
+    actor_role: str | None = Depends(get_actor_role),
 ) -> DDItem:
     item = await db.get(DDItem, item_id)
     if item is None:
@@ -68,6 +71,7 @@ async def update_dd_item(
         entity_id=item.id,
         action="updated",
         user=actor,
+        user_role=actor_role,
         after_state={"status": item.status, "completion_percentage": item.completion_percentage},
     )
     return item

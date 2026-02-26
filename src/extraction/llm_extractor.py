@@ -281,15 +281,24 @@ class LLMDataExtractor:
 
     def _find_number_near_keywords(self, text: str, lowered: str, keywords: list[str]) -> float | None:
         for keyword in keywords:
-            index = lowered.find(keyword)
-            if index == -1:
-                continue
-            window = text[max(0, index - 40) : index + 120]
-            match = re.search(r"([$]?\d[\d,]*(?:\.\d+)?\s*[kKmMbB%]?)", window)
-            if match:
-                parsed = self._parse_number(match.group(1))
-                if parsed is not None:
-                    return parsed
+            pattern = re.compile(re.escape(keyword), flags=re.IGNORECASE)
+            for key_match in pattern.finditer(text):
+                after = text[key_match.end() : key_match.end() + 120]
+                match_after = re.search(r"[:=\-]?\s*([$]?\d[\d,]*(?:\.\d+)?\s*[kKmMbB%]?)", after)
+                if match_after:
+                    parsed = self._parse_number(match_after.group(1))
+                    if parsed is not None:
+                        return parsed
+
+                line_end = text.find("\n", key_match.start())
+                if line_end == -1:
+                    line_end = len(text)
+                line = text[key_match.start() : line_end]
+                line_match = re.search(r"([$]?\d[\d,]*(?:\.\d+)?\s*[kKmMbB%]?)", line)
+                if line_match:
+                    parsed = self._parse_number(line_match.group(1))
+                    if parsed is not None:
+                        return parsed
         return None
 
     def _parse_number(self, token: str) -> float | None:

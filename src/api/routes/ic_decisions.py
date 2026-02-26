@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import math
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.api.deps import get_actor
+from src.api.deps import get_actor, get_actor_role
 from src.core.config import get_settings
 from src.database.session import get_db
 from src.models.database import Deal, DealStatus, ICDecision
@@ -25,16 +27,32 @@ def compute_approval_percentage(vote_results: dict[str, str]) -> float:
 def determine_ic_decision(
     vote_results: dict[str, str],
     quorum_required: int,
+    quorum_percentage: float,
     approval_threshold: float,
-) -> tuple[str, float, bool]:
+    required_roles: list[str],
+    voter_roles: dict[str, str] | None = None,
+) -> tuple[str, float, bool, int, list[str]]:
     approval_percentage = compute_approval_percentage(vote_results)
-    quorum_met = len(vote_results) >= quorum_required
+    normalized_required_roles = {role.strip().lower() for role in required_roles if role.strip()}
+    normalized_cast_roles = {
+        (voter_roles or {}).get(voter, voter).strip().lower()
+        for voter in vote_results.keys()
+        if str(voter).strip()
+    }
+    missing_roles = sorted(normalized_required_roles - normalized_cast_roles) if normalized_required_roles else []
+
+    quorum_target = quorum_required
+    if quorum_percentage > 0:
+        denominator = len(normalized_required_roles) if normalized_required_roles else len(vote_results)
+        quorum_target = max(quorum_target, math.ceil(denominator * quorum_percentage))
+
+    quorum_met = len(vote_results) >= max(1, quorum_target) and not missing_roles
 
     if not quorum_met:
-        return "deferred", approval_percentage, False
+        return "deferred", approval_percentage, False, quorum_target, missing_roles
     if approval_percentage >= approval_threshold:
-        return "approved", approval_percentage, True
-    return "rejected", approval_percentage, True
+        return "approved", approval_percentage, True, quorum_target, missing_roles
+    return "rejected", approval_percentage, True, quorum_target, missing_roles
 
 
 @router.post("", response_model=ICDecisionRead, status_code=status.HTTP_201_CREATED)
@@ -42,15 +60,19 @@ async def create_ic_decision(
     payload: ICDecisionCreate,
     db: AsyncSession = Depends(get_db),
     actor: str = Depends(get_actor),
+    actor_role: str | None = Depends(get_actor_role),
 ) -> ICDecision:
     deal = await db.get(Deal, payload.deal_id)
     if deal is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deal not found")
 
-    auto_decision, approval_percentage, quorum_met = determine_ic_decision(
+    auto_decision, approval_percentage, quorum_met, quorum_target, missing_roles = determine_ic_decision(
         payload.vote_results,
         settings.ic_quorum_required,
+        settings.ic_quorum_percentage,
         settings.ic_approval_threshold,
+        settings.required_roles,
+        payload.voter_roles,
     )
 
     provided_decision = (payload.decision or "auto").strip().lower()
@@ -60,13 +82,14 @@ async def create_ic_decision(
 
     final_decision = auto_decision if provided_decision == "auto" else provided_decision
     if final_decision == "approved" and not quorum_met:
+        missing_suffix = f"; missing roles: {', '.join(missing_roles)}" if missing_roles else ""
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Cannot approve with quorum not met (required={settings.ic_quorum_required})",
+            detail=f"Cannot approve with quorum not met (required_votes={quorum_target}{missing_suffix})",
         )
 
     decision = ICDecision(
-        **payload.model_dump(exclude={"decision"}),
+        **payload.model_dump(exclude={"decision", "voter_roles"}),
         decision=final_decision,
         approval_percentage=approval_percentage,
     )
@@ -91,13 +114,17 @@ async def create_ic_decision(
         entity_id=decision.id,
         action="recorded",
         user=actor,
+        user_role=actor_role,
         after_state={
             "decision": decision.decision,
             "approval_percentage": decision.approval_percentage,
             "quorum_met": quorum_met,
             "votes_cast": len(payload.vote_results),
-            "quorum_required": settings.ic_quorum_required,
+            "quorum_required": quorum_target,
+            "quorum_percentage": settings.ic_quorum_percentage,
             "approval_threshold": settings.ic_approval_threshold,
+            "required_roles": settings.required_roles,
+            "missing_roles": missing_roles,
             "deal_status": deal.status.value,
         },
     )

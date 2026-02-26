@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.api.deps import get_actor
+from src.api.deps import get_actor, get_actor_role
 from src.database.session import get_db
 from src.models.database import Task
 from src.schemas.task import TaskCreate, TaskRead, TaskUpdate
@@ -18,6 +18,7 @@ async def create_task(
     payload: TaskCreate,
     db: AsyncSession = Depends(get_db),
     actor: str = Depends(get_actor),
+    actor_role: str | None = Depends(get_actor_role),
 ) -> Task:
     task = Task(**payload.model_dump())
     db.add(task)
@@ -30,6 +31,7 @@ async def create_task(
         entity_id=task.id,
         action="created",
         user=actor,
+        user_role=actor_role,
         after_state={"task_name": task.task_name, "status": task.status},
     )
     return task
@@ -57,6 +59,7 @@ async def update_task(
     payload: TaskUpdate,
     db: AsyncSession = Depends(get_db),
     actor: str = Depends(get_actor),
+    actor_role: str | None = Depends(get_actor_role),
 ) -> Task:
     task = await db.get(Task, task_id)
     if task is None:
@@ -74,6 +77,7 @@ async def update_task(
         entity_id=task.id,
         action="updated",
         user=actor,
+        user_role=actor_role,
         after_state={"status": task.status, "is_overdue": task.is_overdue},
     )
     return task

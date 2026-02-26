@@ -8,15 +8,18 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from prometheus_client import make_asgi_app
 from sqlalchemy.ext.asyncio import AsyncEngine
+from starlette.staticfiles import StaticFiles
 
 from src.api.router import api_router
 from src.core.config import get_settings
 from src.core.logging import configure_logging
 from src.database.base import Base
-from src.database.session import engine
+from src.database.session import AsyncSessionLocal, engine
+from src.schemas.common import HealthResponse
+from src.services.health_service import HealthService
 
 settings = get_settings()
-configure_logging(settings.debug)
+configure_logging(settings.debug, settings.log_level)
 
 if settings.sentry_dsn:
     sentry_sdk.init(dsn=settings.sentry_dsn, environment=settings.environment)
@@ -32,6 +35,8 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title=settings.app_name, debug=settings.debug, lifespan=lifespan)
 app.include_router(api_router, prefix=settings.api_v1_prefix)
+app.mount("/assets", StaticFiles(directory="data"), name="assets")
+health_service = HealthService()
 
 app.add_middleware(
     CORSMiddleware,
@@ -48,3 +53,9 @@ app.mount("/metrics", metrics_app)
 @app.get("/", tags=["root"])
 async def root() -> dict[str, str]:
     return {"message": "IC Workflow Platform API", "timestamp": datetime.utcnow().isoformat()}
+
+
+@app.get("/health", tags=["root"], response_model=HealthResponse)
+async def root_health() -> HealthResponse:
+    async with AsyncSessionLocal() as db:
+        return HealthResponse(**await health_service.run_checks(db))

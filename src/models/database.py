@@ -77,6 +77,7 @@ class Deal(Base):
     dd_items = relationship("DDItem", back_populates="deal", cascade="all, delete-orphan")
     ic_decisions = relationship("ICDecision", back_populates="deal", cascade="all, delete-orphan")
     comments = relationship("Comment", back_populates="deal", cascade="all, delete-orphan")
+    alerts = relationship("MonitoringAlert", back_populates="deal", cascade="all, delete-orphan")
 
 
 class Document(Base):
@@ -225,3 +226,22 @@ class AuditLog(Base):
     timestamp = Column(DateTime, default=datetime.utcnow, nullable=False)
     ip_address = Column(String(50))
     user_agent = Column(String(500))
+
+
+class MonitoringAlert(Base):
+    __tablename__ = "monitoring_alerts"
+
+    id = Column(Integer, primary_key=True)
+    deal_id = Column(Integer, ForeignKey("deals.id"), nullable=True)
+
+    severity = Column(String(20), nullable=False, default="medium")
+    title = Column(String(255), nullable=False)
+    message = Column(Text, nullable=False)
+    source = Column(String(100), nullable=False, default="monitoring")
+    status = Column(String(50), nullable=False, default="open")
+    details = Column(JSON)
+
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    resolved_at = Column(DateTime)
+
+    deal = relationship("Deal", back_populates="alerts")

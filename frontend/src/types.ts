@@ -72,6 +72,18 @@ export interface ICDecision {
   recorded_by?: string;
 }
 
+export interface DemoUser {
+  role: string;
+  display_name: string;
+  email: string;
+  x_user: string;
+}
+
+export interface Branding {
+  firm_name: string;
+  firm_logo_url?: string;
+}
+
 export interface CommentItem {
   id: number;
   deal_id: number;
@@ -114,6 +126,7 @@ export interface DealMonitoring {
     overdue: number;
     overdue_task_ids: number[];
   };
+  open_alerts: number;
   latest_ic_decision?: {
     id: number;
     meeting_date: string;
@@ -145,4 +158,23 @@ export interface PortfolioMonitoring {
     target_close_date?: string;
     status: string;
   }>;
+  deals_without_ic_decision_count: number;
+  deals_without_ic_decision: Array<{
+    deal_id: number;
+    deal_name: string;
+    status: string;
+    current_stage?: string;
+  }>;
+}
+
+export interface MonitoringAlert {
+  id: number;
+  deal_id?: number;
+  severity: string;
+  title: string;
+  message: string;
+  source: string;
+  status: string;
+  details?: Record<string, unknown>;
+  created_at: string;
 }

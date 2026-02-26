@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.api.deps import get_actor
+from src.api.deps import get_actor, get_actor_role
 from src.database.session import get_db
 from src.models.database import Deal, DealStatus
 from src.schemas.deal import DealRead
@@ -39,6 +39,7 @@ async def transition_deal(
     payload: TransitionRequest,
     db: AsyncSession = Depends(get_db),
     actor: str = Depends(get_actor),
+    actor_role: str | None = Depends(get_actor_role),
 ) -> Deal:
     deal = await db.get(Deal, deal_id)
     if deal is None:
@@ -50,6 +51,7 @@ async def transition_deal(
             deal=deal,
             target_status=payload.target_status,
             actor=actor,
+            actor_role=actor_role,
             reason=payload.reason,
         )
     except ValueError as exc:
@@ -61,9 +63,12 @@ async def bootstrap_dd_items(
     deal_id: int,
     db: AsyncSession = Depends(get_db),
     actor: str = Depends(get_actor),
+    actor_role: str | None = Depends(get_actor_role),
 ) -> DDBootstrapResponse:
     try:
-        created_items, total_items = await workflow_service.bootstrap_dd_items(db, deal_id=deal_id, actor=actor)
+        created_items, total_items = await workflow_service.bootstrap_dd_items(
+            db, deal_id=deal_id, actor=actor, actor_role=actor_role
+        )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 

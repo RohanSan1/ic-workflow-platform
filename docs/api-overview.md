@@ -2,8 +2,14 @@
 
 Base URL: `/api/v1`
 
-## Health
-- `GET /health`
+## Platform health
+- `GET /health` (root endpoint, dependency checks for DB/Redis/Celery)
+- `GET /api/v1/health` (same checks inside API prefix)
+
+## Demo and branding
+- `GET /demo/users`
+- `GET /branding`
+- `POST /branding/logo`
 
 ## Deals
 - `POST /deals`
@@ -43,7 +49,13 @@ Base URL: `/api/v1`
 ## Monitoring
 - `GET /monitoring/deals/{deal_id}`
 - `GET /monitoring/portfolio`
+- `GET /monitoring/alerts?deal_id={id}`
 - `POST /monitoring/alerts/run?use_async_worker=false|true`
 
 ## Audit
-- `GET /audit?entity_type={deal|document|task|ic_decision}&entity_id={id}`
+- `GET /audit?entity_type={deal|document|task|ic_decision|comment}&entity_id={id}`
+
+## Audit attribution headers
+For mutating requests, include:
+- `X-User`
+- `X-User-Role`

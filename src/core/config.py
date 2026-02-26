@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     environment: str = "development"
     secret_key: str = "change-me"
     debug: bool = True
+    log_level: str = "INFO"
     api_v1_prefix: str = "/api/v1"
 
     database_url: str = "sqlite+aiosqlite:///./ic_workflow.db"
@@ -26,6 +27,7 @@ class Settings(BaseSettings):
     storage_type: str = "local"
     local_storage_path: str = "./data/uploads"
     max_upload_size_mb: int = 100
+    dd_checklist_path: str = "./data/dd_checklist.yaml"
 
     ai_provider: str = "heuristic"  # heuristic | ollama | huggingface
     ai_model: str = "llama3.1:8b"
@@ -44,7 +46,9 @@ class Settings(BaseSettings):
 
     ic_approval_stages: str = "analyst_review,risk_review,legal_review,ic_vote"
     ic_quorum_required: int = 3
+    ic_quorum_percentage: float = 0.0
     ic_approval_threshold: float = 0.67
+    ic_required_roles: str = ""
 
     sla_analyst_review: int = 48
     sla_risk_review: int = 24
@@ -54,6 +58,8 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000,http://localhost:8080,http://localhost:5173"
 
     sentry_dsn: str = ""
+    firm_name: str = "Demo Capital"
+    firm_logo_url: str = ""
 
     @property
     def cors_origin_list(self) -> List[str]:
@@ -62,6 +68,10 @@ class Settings(BaseSettings):
     @property
     def approval_stages(self) -> List[str]:
         return [stage.strip() for stage in self.ic_approval_stages.split(",") if stage.strip()]
+
+    @property
+    def required_roles(self) -> List[str]:
+        return [role.strip() for role in self.ic_required_roles.split(",") if role.strip()]
 
 
 @lru_cache(maxsize=1)
