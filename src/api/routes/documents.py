@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.api.deps import get_actor
 from src.database.session import get_db
-from src.models.database import DocumentType
+from src.models.database import Document, DocumentType
 from src.schemas.document import DocumentRead
 from src.services.audit_service import log_audit_event
 from src.services.document_service import DocumentService
@@ -63,9 +63,24 @@ async def process_document(
     actor: str = Depends(get_actor),
 ) -> DocumentRead:
     if use_async_worker:
+        document = await db.get(Document, document_id)
+        if document is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
+
         process_document_task.delay(document_id)
-        document = await db.get(service.__class__.__mro__[0].__dict__.get("Document", None), document_id)
-        document = await db.get(type(await db.get_bind()), document_id)  # pragma: no cover
+        document.processing_status = "queued"
+        await db.commit()
+        await db.refresh(document)
+
+        await log_audit_event(
+            db,
+            entity_type="document",
+            entity_id=document.id,
+            action="queued_for_processing",
+            user=actor,
+            after_state={"queued_at": datetime.utcnow().isoformat()},
+        )
+        return document
 
     try:
         document = await service.process_document(db, document_id)
