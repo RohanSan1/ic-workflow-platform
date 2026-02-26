@@ -37,6 +37,12 @@ Base URL: `/api/v1`
 
 ## Workflow
 - `POST /workflows/deals/{deal_id}/transition`
+- `POST /workflows/deals/{deal_id}/bootstrap-dd`
+- `GET /workflows/deals/{deal_id}/package-monitoring`
+
+## Monitoring
+- `GET /monitoring/deals/{deal_id}`
+- `GET /monitoring/portfolio`
 
 ## Audit
 - `GET /audit?entity_type={deal|document|task|ic_decision}&entity_id={id}`

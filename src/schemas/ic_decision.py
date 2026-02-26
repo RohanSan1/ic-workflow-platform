@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from src.schemas.common import ORMModel
 
@@ -10,9 +10,9 @@ from src.schemas.common import ORMModel
 class ICDecisionCreate(BaseModel):
     deal_id: int
     meeting_date: datetime
-    meeting_attendees: list[str] = []
+    meeting_attendees: list[str] = Field(default_factory=list)
     decision: str
-    vote_results: dict[str, str] = {}
+    vote_results: dict[str, str] = Field(default_factory=dict)
     decision_rationale: str | None = None
     key_discussion_points: list[str] | None = None
     conditions: list[str] | None = None

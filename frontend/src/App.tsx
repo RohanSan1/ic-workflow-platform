@@ -1,7 +1,18 @@
 import { FormEvent, useMemo, useState } from "react";
 
 import { api } from "./api";
-import type { DDItem, Deal, DealStatus, DocumentItem, ICDecision, Task } from "./types";
+import type {
+  AuditLogItem,
+  CommentItem,
+  DDItem,
+  Deal,
+  DealMonitoring,
+  DealStatus,
+  DocumentItem,
+  ICDecision,
+  PortfolioMonitoring,
+  Task,
+} from "./types";
 
 const STAGE_OPTIONS: DealStatus[] = [
   "submitted",
@@ -14,9 +25,9 @@ const STAGE_OPTIONS: DealStatus[] = [
   "on_hold",
 ];
 
-type TabKey = "pipeline" | "intake" | "execution" | "ic";
+type TabKey = "pipeline" | "intake" | "execution" | "ic" | "monitoring" | "audit";
 
-const INITIAL_FORM = {
+const INITIAL_DEAL_FORM = {
   deal_name: "",
   target_name: "",
   deal_type: "equity",
@@ -28,6 +39,31 @@ const INITIAL_FORM = {
   originator: "",
 };
 
+const INITIAL_DD_FORM = {
+  category: "Financial",
+  item_name: "",
+  description: "",
+};
+
+const INITIAL_DECISION_FORM = {
+  meeting_date: new Date().toISOString().slice(0, 16),
+  decision: "approved",
+  attendees_csv: "",
+  approvals_csv: "",
+  rejections_csv: "",
+  decision_rationale: "",
+};
+
+const DOC_TYPES = [
+  "pitch_deck",
+  "offering_memo",
+  "financial_statements",
+  "legal_docs",
+  "dd_questionnaire",
+  "ic_memo",
+  "other",
+];
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabKey>("pipeline");
   const [deals, setDeals] = useState<Deal[]>([]);
@@ -35,10 +71,27 @@ export default function App() {
   const [ddItems, setDdItems] = useState<DDItem[]>([]);
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [decisions, setDecisions] = useState<ICDecision[]>([]);
+  const [comments, setComments] = useState<CommentItem[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
+  const [portfolioMonitoring, setPortfolioMonitoring] = useState<PortfolioMonitoring | null>(null);
+  const [dealMonitoring, setDealMonitoring] = useState<DealMonitoring | null>(null);
+
   const [selectedDealId, setSelectedDealId] = useState<number | null>(null);
-  const [form, setForm] = useState(INITIAL_FORM);
+
+  const [dealForm, setDealForm] = useState(INITIAL_DEAL_FORM);
+  const [ddForm, setDdForm] = useState(INITIAL_DD_FORM);
+  const [decisionForm, setDecisionForm] = useState(INITIAL_DECISION_FORM);
+
   const [transitionTarget, setTransitionTarget] = useState<DealStatus>("analyst_review");
   const [transitionReason, setTransitionReason] = useState("");
+
+  const [docType, setDocType] = useState<string>("other");
+  const [docFile, setDocFile] = useState<File | null>(null);
+
+  const [commentText, setCommentText] = useState("");
+
+  const [packageRecommendation, setPackageRecommendation] = useState<string>("");
+
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("Ready");
 
@@ -46,84 +99,6 @@ export default function App() {
     () => deals.find((deal) => deal.id === selectedDealId) ?? null,
     [deals, selectedDealId],
   );
-
-  async function loadDeals() {
-    setLoading(true);
-    try {
-      const [dealData, taskData, decisionData] = await Promise.all([
-        api.listDeals(),
-        api.listTasks(),
-        api.listDecisions(),
-      ]);
-      setDeals(dealData);
-      setTasks(taskData);
-      setDecisions(decisionData);
-      setMessage(`Loaded ${dealData.length} deals`);
-    } catch (error) {
-      setMessage((error as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function loadExecutionData(dealId: number) {
-    setLoading(true);
-    setSelectedDealId(dealId);
-    try {
-      const [dd, docs, tsks] = await Promise.all([
-        api.listDdItems(dealId),
-        api.listDocuments(dealId),
-        api.listTasks(dealId),
-      ]);
-      setDdItems(dd);
-      setDocuments(docs);
-      setTasks(tsks);
-      setMessage(`Loaded execution data for deal #${dealId}`);
-    } catch (error) {
-      setMessage((error as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleCreateDeal(event: FormEvent) {
-    event.preventDefault();
-    setLoading(true);
-    try {
-      await api.createDeal({
-        ...form,
-        deal_size: form.deal_size ? Number(form.deal_size) : undefined,
-        valuation: form.valuation ? Number(form.valuation) : undefined,
-      });
-      setForm(INITIAL_FORM);
-      setMessage("Deal created");
-      await loadDeals();
-      setActiveTab("pipeline");
-    } catch (error) {
-      setMessage((error as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleTransition() {
-    if (!selectedDeal) {
-      setMessage("Select a deal first");
-      return;
-    }
-
-    setLoading(true);
-    try {
-      await api.transitionDeal(selectedDeal.id, transitionTarget, transitionReason || undefined);
-      setTransitionReason("");
-      setMessage(`Deal #${selectedDeal.id} moved to ${transitionTarget}`);
-      await loadDeals();
-    } catch (error) {
-      setMessage((error as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  }
 
   const pipelineColumns = useMemo(() => {
     return [
@@ -136,17 +111,316 @@ export default function App() {
     ] as const;
   }, []);
 
+  async function loadCore() {
+    setLoading(true);
+    try {
+      const [dealData, taskData, decisionData, portfolioData] = await Promise.all([
+        api.listDeals(),
+        api.listTasks(),
+        api.listDecisions(),
+        api.getPortfolioMonitoring(),
+      ]);
+      setDeals(dealData);
+      setTasks(taskData);
+      setDecisions(decisionData);
+      setPortfolioMonitoring(portfolioData);
+      setMessage(`Loaded ${dealData.length} deals`);
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function loadDealContext(dealId: number) {
+    setLoading(true);
+    setSelectedDealId(dealId);
+    try {
+      const [ddData, documentData, taskData, commentData, auditData, monitoringData, decisionData] = await Promise.all([
+        api.listDdItems(dealId),
+        api.listDocuments(dealId),
+        api.listTasks(dealId),
+        api.listComments(dealId),
+        api.listAuditLogs(dealId),
+        api.getDealMonitoring(dealId),
+        api.listDecisions(dealId),
+      ]);
+      setDdItems(ddData);
+      setDocuments(documentData);
+      setTasks(taskData);
+      setComments(commentData);
+      setAuditLogs(auditData);
+      setDealMonitoring(monitoringData);
+      setDecisions(decisionData);
+      setMessage(`Loaded execution context for deal #${dealId}`);
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleCreateDeal(event: FormEvent) {
+    event.preventDefault();
+    setLoading(true);
+    try {
+      const created = await api.createDeal({
+        ...dealForm,
+        deal_size: dealForm.deal_size ? Number(dealForm.deal_size) : undefined,
+        valuation: dealForm.valuation ? Number(dealForm.valuation) : undefined,
+      });
+      setDealForm(INITIAL_DEAL_FORM);
+      setMessage(`Deal #${created.id} created`);
+      await loadCore();
+      setActiveTab("pipeline");
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleTransitionDeal() {
+    if (!selectedDeal) {
+      setMessage("Select a deal first");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await api.transitionDeal(selectedDeal.id, transitionTarget, transitionReason || undefined);
+      setTransitionReason("");
+      setMessage(`Deal #${selectedDeal.id} moved to ${transitionTarget}`);
+      await Promise.all([loadCore(), loadDealContext(selectedDeal.id)]);
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleBootstrapDd() {
+    if (!selectedDeal) {
+      setMessage("Select a deal first");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await api.bootstrapDdItems(selectedDeal.id);
+      setMessage(`Checklist ready: ${response.created_items} created (${response.total_items} total)`);
+      await loadDealContext(selectedDeal.id);
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleRunPackageMonitoring() {
+    if (!selectedDeal) {
+      setMessage("Select a deal first");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await api.runPackageMonitoringFlow(selectedDeal.id);
+      setPackageRecommendation(response.recommended_stage);
+      setMessage(`Flow complete: recommended stage ${response.recommended_stage}`);
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleCreateDdItem(event: FormEvent) {
+    event.preventDefault();
+    if (!selectedDeal) {
+      setMessage("Select a deal first");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await api.createDdItem({
+        deal_id: selectedDeal.id,
+        category: ddForm.category,
+        item_name: ddForm.item_name,
+        description: ddForm.description || undefined,
+      });
+      setDdForm(INITIAL_DD_FORM);
+      setMessage("DD item added");
+      await loadDealContext(selectedDeal.id);
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function markDdComplete(item: DDItem) {
+    setLoading(true);
+    try {
+      await api.updateDdItem(item.id, {
+        status: "completed",
+        completion_percentage: 100,
+      });
+      setMessage(`DD item #${item.id} marked complete`);
+      if (selectedDeal) {
+        await loadDealContext(selectedDeal.id);
+      }
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleUploadDocument(event: FormEvent) {
+    event.preventDefault();
+    if (!selectedDeal) {
+      setMessage("Select a deal first");
+      return;
+    }
+    if (!docFile) {
+      setMessage("Choose a file first");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await api.uploadDocument(selectedDeal.id, docFile, docType);
+      setDocFile(null);
+      setMessage("Document uploaded");
+      await loadDealContext(selectedDeal.id);
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function processDocument(documentId: number) {
+    setLoading(true);
+    try {
+      await api.processDocument(documentId, false);
+      setMessage(`Document #${documentId} processed`);
+      if (selectedDeal) {
+        await loadDealContext(selectedDeal.id);
+      }
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function markTaskComplete(task: Task) {
+    setLoading(true);
+    try {
+      await api.updateTask(task.id, {
+        status: "completed",
+        completed_at: new Date().toISOString(),
+        completed_by: "frontend@ic-platform.local",
+      });
+      setMessage(`Task #${task.id} marked complete`);
+      if (selectedDeal) {
+        await loadDealContext(selectedDeal.id);
+      } else {
+        await loadCore();
+      }
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleCreateDecision(event: FormEvent) {
+    event.preventDefault();
+    if (!selectedDeal) {
+      setMessage("Select a deal first");
+      return;
+    }
+
+    const voteResults: Record<string, string> = {};
+    decisionForm.approvals_csv
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .forEach((name) => {
+        voteResults[name] = "approve";
+      });
+
+    decisionForm.rejections_csv
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .forEach((name) => {
+        voteResults[name] = "reject";
+      });
+
+    setLoading(true);
+    try {
+      await api.createDecision({
+        deal_id: selectedDeal.id,
+        meeting_date: new Date(decisionForm.meeting_date).toISOString(),
+        meeting_attendees: decisionForm.attendees_csv
+          .split(",")
+          .map((item) => item.trim())
+          .filter(Boolean),
+        decision: decisionForm.decision,
+        vote_results: voteResults,
+        decision_rationale: decisionForm.decision_rationale || undefined,
+        recorded_by: "frontend@ic-platform.local",
+      });
+      setMessage("IC decision recorded");
+      await Promise.all([loadCore(), loadDealContext(selectedDeal.id)]);
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleAddComment(event: FormEvent) {
+    event.preventDefault();
+    if (!selectedDeal) {
+      setMessage("Select a deal first");
+      return;
+    }
+    if (!commentText.trim()) {
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await api.createComment({
+        deal_id: selectedDeal.id,
+        user: "frontend@ic-platform.local",
+        comment_text: commentText.trim(),
+      });
+      setCommentText("");
+      setMessage("Comment added");
+      await loadDealContext(selectedDeal.id);
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <div className="app-shell">
       <header className="hero">
         <div>
           <p className="eyebrow">Unified Investment Operating System</p>
           <h1>IC Workflow Command Center</h1>
-          <p className="hero-copy">
-            Intake, diligence, approvals, and post-vote traceability in one operating surface.
-          </p>
+          <p className="hero-copy">Deal intake, DD execution, IC approval, and monitoring in one control plane.</p>
         </div>
-        <button className="button button-primary" onClick={loadDeals} disabled={loading}>
+        <button className="button button-primary" onClick={loadCore} disabled={loading}>
           {loading ? "Syncing..." : "Sync Data"}
         </button>
       </header>
@@ -157,6 +431,8 @@ export default function App() {
           { key: "intake", label: "New Intake" },
           { key: "execution", label: "Diligence" },
           { key: "ic", label: "IC Decisions" },
+          { key: "monitoring", label: "Monitoring" },
+          { key: "audit", label: "Audit Trail" },
         ].map((tab) => (
           <button
             key={tab.key}
@@ -199,7 +475,7 @@ export default function App() {
           </div>
 
           <div className="transition-card">
-            <h3>Workflow Transition</h3>
+            <h3>Workflow Actions</h3>
             <p>Selected: {selectedDeal ? `${selectedDeal.deal_name} (#${selectedDeal.id})` : "None"}</p>
             <div className="transition-form">
               <select
@@ -217,9 +493,18 @@ export default function App() {
                 value={transitionReason}
                 onChange={(event) => setTransitionReason(event.target.value)}
               />
-              <button className="button button-accent" onClick={handleTransition} disabled={!selectedDeal || loading}>
+              <button className="button button-accent" onClick={handleTransitionDeal} disabled={!selectedDeal || loading}>
                 Move Deal
               </button>
+            </div>
+            <div className="button-row">
+              <button className="button" onClick={handleBootstrapDd} disabled={!selectedDeal || loading}>
+                Bootstrap DD Checklist
+              </button>
+              <button className="button" onClick={handleRunPackageMonitoring} disabled={!selectedDeal || loading}>
+                Run Package Monitoring
+              </button>
+              {packageRecommendation && <span className="chip">Recommended: {packageRecommendation}</span>}
             </div>
           </div>
         </section>
@@ -229,12 +514,12 @@ export default function App() {
         <section className="panel split">
           <form className="intake-form" onSubmit={handleCreateDeal}>
             <h2>New Deal Intake</h2>
-            {Object.entries(form).map(([key, value]) => (
+            {Object.entries(dealForm).map(([key, value]) => (
               <label key={key}>
                 <span>{key.replace(/_/g, " ")}</span>
                 <input
                   value={value}
-                  onChange={(event) => setForm((state) => ({ ...state, [key]: event.target.value }))}
+                  onChange={(event) => setDealForm((state) => ({ ...state, [key]: event.target.value }))}
                   required={key === "deal_name" || key === "target_name"}
                 />
               </label>
@@ -247,9 +532,9 @@ export default function App() {
           <aside className="panel-note">
             <h3>Intake Standards</h3>
             <ul>
-              <li>Capture source, sponsor, and ownership context.</li>
-              <li>Attach latest financials and legal packet after intake.</li>
-              <li>Transition to analyst review only when mandatory DD items exist.</li>
+              <li>Capture origination source, sponsor context, and proposed structure.</li>
+              <li>Attach financial and legal package immediately after intake.</li>
+              <li>Start analyst review after DD checklist bootstrap.</li>
             </ul>
           </aside>
         </section>
@@ -264,7 +549,7 @@ export default function App() {
               onChange={(event) => {
                 const id = Number(event.target.value);
                 if (id) {
-                  void loadExecutionData(id);
+                  void loadDealContext(id);
                 }
               }}
             >
@@ -275,6 +560,43 @@ export default function App() {
                 </option>
               ))}
             </select>
+
+            <form onSubmit={handleUploadDocument} className="mini-form">
+              <h3>Upload Document</h3>
+              <select value={docType} onChange={(event) => setDocType(event.target.value)}>
+                {DOC_TYPES.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+              <input type="file" onChange={(event) => setDocFile(event.target.files?.[0] ?? null)} />
+              <button className="button" type="submit" disabled={!selectedDeal || loading}>
+                Upload
+              </button>
+            </form>
+
+            <form onSubmit={handleCreateDdItem} className="mini-form">
+              <h3>Add DD Item</h3>
+              <input
+                placeholder="Category"
+                value={ddForm.category}
+                onChange={(event) => setDdForm((state) => ({ ...state, category: event.target.value }))}
+              />
+              <input
+                placeholder="Item name"
+                value={ddForm.item_name}
+                onChange={(event) => setDdForm((state) => ({ ...state, item_name: event.target.value }))}
+              />
+              <textarea
+                placeholder="Description"
+                value={ddForm.description}
+                onChange={(event) => setDdForm((state) => ({ ...state, description: event.target.value }))}
+              />
+              <button className="button" type="submit" disabled={!selectedDeal || loading}>
+                Add DD Item
+              </button>
+            </form>
           </div>
 
           <div className="execution-grid">
@@ -287,6 +609,11 @@ export default function App() {
                     <span>
                       {item.status} · {item.completion_percentage}%
                     </span>
+                    {(item.status ?? "").toLowerCase() !== "completed" && (
+                      <button className="link-button" onClick={() => void markDdComplete(item)}>
+                        Mark complete
+                      </button>
+                    )}
                   </li>
                 ))}
                 {!ddItems.length && <li>No DD items yet.</li>}
@@ -300,6 +627,11 @@ export default function App() {
                   <li key={doc.id}>
                     <strong>{doc.filename}</strong>
                     <span>{doc.processing_status ?? "pending"}</span>
+                    {!doc.is_processed && (
+                      <button className="link-button" onClick={() => void processDocument(doc.id)}>
+                        Process now
+                      </button>
+                    )}
                   </li>
                 ))}
                 {!documents.length && <li>No documents uploaded yet.</li>}
@@ -315,9 +647,38 @@ export default function App() {
                     <span>
                       {task.status} {task.is_overdue ? "· overdue" : ""}
                     </span>
+                    {(task.status ?? "").toLowerCase() !== "completed" && (
+                      <button className="link-button" onClick={() => void markTaskComplete(task)}>
+                        Mark complete
+                      </button>
+                    )}
                   </li>
                 ))}
                 {!tasks.length && <li>No tasks assigned yet.</li>}
+              </ul>
+            </article>
+
+            <article className="full-width">
+              <h3>Deal Comments</h3>
+              <form onSubmit={handleAddComment} className="comment-form">
+                <textarea
+                  placeholder="Add diligence note"
+                  value={commentText}
+                  onChange={(event) => setCommentText(event.target.value)}
+                />
+                <button className="button" type="submit" disabled={!selectedDeal || loading}>
+                  Add Comment
+                </button>
+              </form>
+              <ul className="list">
+                {comments.map((comment) => (
+                  <li key={comment.id}>
+                    <strong>{comment.user}</strong>
+                    <span>{new Date(comment.created_at).toLocaleString()}</span>
+                    <p>{comment.comment_text}</p>
+                  </li>
+                ))}
+                {!comments.length && <li>No comments yet.</li>}
               </ul>
             </article>
           </div>
@@ -325,21 +686,176 @@ export default function App() {
       )}
 
       {activeTab === "ic" && (
-        <section className="panel">
-          <h2>IC Decision Ledger</h2>
-          <div className="decision-grid">
-            {decisions.map((decision) => (
-              <article key={decision.id} className="decision-card">
-                <h3>Deal #{decision.deal_id}</h3>
-                <p>{new Date(decision.meeting_date).toLocaleString()}</p>
-                <p className="decision-value">{decision.decision ?? "pending"}</p>
-                <small>
-                  Approval: {Math.round((decision.approval_percentage ?? 0) * 100)}% · {decision.recorded_by ?? "unknown"}
-                </small>
-              </article>
-            ))}
-            {!decisions.length && <p>No IC decisions recorded.</p>}
+        <section className="panel split">
+          <form className="mini-form" onSubmit={handleCreateDecision}>
+            <h2>Record IC Decision</h2>
+            <p>Selected: {selectedDeal ? `${selectedDeal.deal_name} (#${selectedDeal.id})` : "None"}</p>
+            <input
+              type="datetime-local"
+              value={decisionForm.meeting_date}
+              onChange={(event) => setDecisionForm((state) => ({ ...state, meeting_date: event.target.value }))}
+            />
+            <select
+              value={decisionForm.decision}
+              onChange={(event) => setDecisionForm((state) => ({ ...state, decision: event.target.value }))}
+            >
+              <option value="approved">approved</option>
+              <option value="rejected">rejected</option>
+              <option value="deferred">deferred</option>
+              <option value="request_more_info">request_more_info</option>
+            </select>
+            <input
+              placeholder="Attendees (comma separated)"
+              value={decisionForm.attendees_csv}
+              onChange={(event) => setDecisionForm((state) => ({ ...state, attendees_csv: event.target.value }))}
+            />
+            <input
+              placeholder="Approvals (comma separated)"
+              value={decisionForm.approvals_csv}
+              onChange={(event) => setDecisionForm((state) => ({ ...state, approvals_csv: event.target.value }))}
+            />
+            <input
+              placeholder="Rejections (comma separated)"
+              value={decisionForm.rejections_csv}
+              onChange={(event) => setDecisionForm((state) => ({ ...state, rejections_csv: event.target.value }))}
+            />
+            <textarea
+              placeholder="Decision rationale"
+              value={decisionForm.decision_rationale}
+              onChange={(event) => setDecisionForm((state) => ({ ...state, decision_rationale: event.target.value }))}
+            />
+            <button className="button button-primary" type="submit" disabled={!selectedDeal || loading}>
+              Record Decision
+            </button>
+          </form>
+
+          <div>
+            <h2>IC Decision Ledger</h2>
+            <div className="decision-grid">
+              {decisions.map((decision) => (
+                <article key={decision.id} className="decision-card">
+                  <h3>Deal #{decision.deal_id}</h3>
+                  <p>{new Date(decision.meeting_date).toLocaleString()}</p>
+                  <p className="decision-value">{decision.decision ?? "pending"}</p>
+                  <small>
+                    Approval: {Math.round((decision.approval_percentage ?? 0) * 100)}% · {decision.recorded_by ?? "unknown"}
+                  </small>
+                </article>
+              ))}
+              {!decisions.length && <p>No IC decisions recorded.</p>}
+            </div>
           </div>
+        </section>
+      )}
+
+      {activeTab === "monitoring" && (
+        <section className="panel split">
+          <article>
+            <h2>Portfolio Monitoring</h2>
+            {!portfolioMonitoring && <p>No monitoring data loaded yet. Click Sync Data.</p>}
+            {portfolioMonitoring && (
+              <div className="monitor-grid">
+                <div className="metric-card">
+                  <strong>Total Deals</strong>
+                  <span>{portfolioMonitoring.total_deals}</span>
+                </div>
+                <div className="metric-card">
+                  <strong>Open Tasks</strong>
+                  <span>{portfolioMonitoring.task_health.open}</span>
+                </div>
+                <div className="metric-card">
+                  <strong>Overdue Tasks</strong>
+                  <span>{portfolioMonitoring.task_health.overdue}</span>
+                </div>
+              </div>
+            )}
+            {portfolioMonitoring && (
+              <ul className="list">
+                {Object.entries(portfolioMonitoring.status_counts).map(([status, count]) => (
+                  <li key={status}>
+                    <strong>{status}</strong>
+                    <span>{count}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </article>
+
+          <article>
+            <h2>Selected Deal Monitoring</h2>
+            <p>
+              <select
+                value={selectedDealId ?? ""}
+                onChange={(event) => {
+                  const id = Number(event.target.value);
+                  if (id) {
+                    void loadDealContext(id);
+                  }
+                }}
+              >
+                <option value="">Choose deal</option>
+                {deals.map((deal) => (
+                  <option key={deal.id} value={deal.id}>
+                    #{deal.id} {deal.deal_name}
+                  </option>
+                ))}
+              </select>
+            </p>
+            {!dealMonitoring && <p>Select a deal to view monitoring metrics.</p>}
+            {dealMonitoring && (
+              <div className="monitor-grid">
+                <div className="metric-card">
+                  <strong>Doc Completion</strong>
+                  <span>{Math.round(dealMonitoring.documents.completion_pct * 100)}%</span>
+                </div>
+                <div className="metric-card">
+                  <strong>DD Completion</strong>
+                  <span>{Math.round(dealMonitoring.dd_items.completion_pct * 100)}%</span>
+                </div>
+                <div className="metric-card">
+                  <strong>Overdue Tasks</strong>
+                  <span>{dealMonitoring.tasks.overdue}</span>
+                </div>
+              </div>
+            )}
+          </article>
+        </section>
+      )}
+
+      {activeTab === "audit" && (
+        <section className="panel">
+          <h2>Audit Trail</h2>
+          <p>
+            <select
+              value={selectedDealId ?? ""}
+              onChange={(event) => {
+                const id = Number(event.target.value);
+                if (id) {
+                  void loadDealContext(id);
+                }
+              }}
+            >
+              <option value="">Choose deal</option>
+              {deals.map((deal) => (
+                <option key={deal.id} value={deal.id}>
+                  #{deal.id} {deal.deal_name}
+                </option>
+              ))}
+            </select>
+          </p>
+          <ul className="list">
+            {auditLogs.map((log) => (
+              <li key={log.id}>
+                <strong>
+                  {log.action} · {log.entity_type}#{log.entity_id}
+                </strong>
+                <span>
+                  {new Date(log.timestamp).toLocaleString()} · {log.user}
+                </span>
+              </li>
+            ))}
+            {!auditLogs.length && <li>No audit events loaded.</li>}
+          </ul>
         </section>
       )}
 

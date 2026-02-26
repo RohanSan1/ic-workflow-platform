@@ -8,6 +8,7 @@ A full-stack platform automating investment committee workflows end-to-end:
 - Due diligence checklist and task orchestration
 - Investment committee decision capture and vote analytics
 - Audit-trail persistence for compliance and post-investment monitoring
+- Monitoring APIs for per-deal and portfolio health snapshots
 
 ## Free-Only Integration Policy
 
@@ -120,6 +121,12 @@ HUGGINGFACE_MODEL=HuggingFaceH4/zephyr-7b-beta
 
 - Flow module: `src/workflows/prefect_flows.py`
 - Main flow: `deal_package_monitoring_flow(deal_id)`
+- API trigger: `GET /api/v1/workflows/deals/{deal_id}/package-monitoring`
+
+## Monitoring Endpoints
+
+- `GET /api/v1/monitoring/deals/{deal_id}` returns document/DD/task completion, latest IC decision, and key dates.
+- `GET /api/v1/monitoring/portfolio` returns pipeline status counts, task risk health, and upcoming closes.
 
 ## Security and Compliance Notes
 

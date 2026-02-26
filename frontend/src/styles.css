@@ -165,6 +165,24 @@ h3 {
   margin-top: 0.45rem;
 }
 
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.65rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid #d5e9dd;
+  background: #edfff5;
+  color: #0f6a52;
+  font-weight: 600;
+  padding: 0.35rem 0.6rem;
+}
+
 .intake-form {
   display: grid;
   gap: 0.65rem;
@@ -200,6 +218,16 @@ h3 {
   gap: 0.45rem;
 }
 
+.mini-form {
+  border: 1px solid #efe3d7;
+  border-radius: 12px;
+  background: #fffdf9;
+  padding: 0.7rem;
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+}
+
 .execution-grid {
   margin-top: 0.7rem;
   display: grid;
@@ -212,6 +240,10 @@ h3 {
   background: #fffdf8;
   border-radius: 14px;
   padding: 0.7rem;
+}
+
+.execution-grid article.full-width {
+  grid-column: 1 / -1;
 }
 
 .list {
@@ -231,6 +263,11 @@ h3 {
   background: #fff;
 }
 
+.list li p {
+  margin: 0.2rem 0 0;
+  color: var(--ink-soft);
+}
+
 .list li.overdue {
   border-color: #f6b5bb;
   background: #fff4f5;
@@ -248,6 +285,39 @@ h3 {
   border-radius: 14px;
   background: linear-gradient(150deg, #fffefb 0%, #f8f2ea 100%);
   padding: 0.75rem;
+}
+
+.comment-form {
+  display: grid;
+  gap: 0.45rem;
+  margin-bottom: 0.65rem;
+}
+
+.monitor-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(120px, 1fr));
+  gap: 0.55rem;
+  margin-bottom: 0.6rem;
+}
+
+.metric-card {
+  display: grid;
+  gap: 0.2rem;
+  border: 1px solid #ece3d7;
+  border-radius: 10px;
+  background: #fff;
+  padding: 0.55rem;
+}
+
+.metric-card strong {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.metric-card span {
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 700;
+  font-size: 1.15rem;
 }
 
 .decision-value {
@@ -284,6 +354,16 @@ h3 {
   color: #fff;
 }
 
+.link-button {
+  border: 0;
+  background: transparent;
+  color: #0b6f59;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  font-weight: 600;
+}
+
 input,
 select,
 textarea {
@@ -312,6 +392,10 @@ textarea {
   }
 
   .transition-form {
+    grid-template-columns: 1fr;
+  }
+
+  .monitor-grid {
     grid-template-columns: 1fr;
   }
 

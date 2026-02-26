@@ -1,13 +1,26 @@
-import type { DDItem, Deal, DocumentItem, ICDecision, Task } from "./types";
+import type {
+  AuditLogItem,
+  CommentItem,
+  DDItem,
+  Deal,
+  DealMonitoring,
+  DocumentItem,
+  ICDecision,
+  PortfolioMonitoring,
+  Task,
+} from "./types";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers ?? {});
+  const isFormData = init?.body instanceof FormData;
+  if (!isFormData && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
   const response = await fetch(`${API_BASE}${path}`, {
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    },
+    headers,
     ...init,
   });
 
@@ -37,9 +50,88 @@ export const api = {
       body: JSON.stringify({ target_status: targetStatus, reason }),
       headers: { "X-User": "frontend@ic-platform.local" },
     }),
+  bootstrapDdItems: (dealId: number) =>
+    request<{ deal_id: number; created_items: number; total_items: number }>(`/workflows/deals/${dealId}/bootstrap-dd`, {
+      method: "POST",
+      headers: { "X-User": "frontend@ic-platform.local" },
+    }),
+  runPackageMonitoringFlow: (dealId: number) =>
+    request<{ metrics: Record<string, unknown>; recommended_stage: string }>(
+      `/workflows/deals/${dealId}/package-monitoring`,
+    ),
   listTasks: (dealId?: number) => request<Task[]>(dealId ? `/tasks?deal_id=${dealId}` : "/tasks"),
+  updateTask: (taskId: number, payload: Partial<Task>) =>
+    request<Task>(`/tasks/${taskId}`, {
+      method: "PATCH",
+      headers: { "X-User": "frontend@ic-platform.local" },
+      body: JSON.stringify(payload),
+    }),
   listDdItems: (dealId: number) => request<DDItem[]>(`/dd-items?deal_id=${dealId}`),
+  createDdItem: (
+    payload: Partial<DDItem> & {
+      deal_id: number;
+      category: string;
+      item_name: string;
+      description?: string;
+    },
+  ) =>
+    request<DDItem>("/dd-items", {
+      method: "POST",
+      headers: { "X-User": "frontend@ic-platform.local" },
+      body: JSON.stringify(payload),
+    }),
+  updateDdItem: (itemId: number, payload: Partial<DDItem>) =>
+    request<DDItem>(`/dd-items/${itemId}`, {
+      method: "PATCH",
+      headers: { "X-User": "frontend@ic-platform.local" },
+      body: JSON.stringify(payload),
+    }),
   listDocuments: (dealId: number) => request<DocumentItem[]>(`/documents?deal_id=${dealId}`),
+  uploadDocument: (dealId: number, file: File, documentType?: string) => {
+    const formData = new FormData();
+    formData.append("deal_id", String(dealId));
+    if (documentType) {
+      formData.append("document_type", documentType);
+    }
+    formData.append("file", file);
+    return request<DocumentItem>("/documents/upload", {
+      method: "POST",
+      headers: { "X-User": "frontend@ic-platform.local" },
+      body: formData,
+    });
+  },
+  processDocument: (documentId: number, useAsyncWorker = false) =>
+    request<DocumentItem>(`/documents/${documentId}/process?use_async_worker=${useAsyncWorker}`, {
+      method: "POST",
+      headers: { "X-User": "frontend@ic-platform.local" },
+    }),
   listDecisions: (dealId?: number) =>
     request<ICDecision[]>(dealId ? `/ic-decisions?deal_id=${dealId}` : "/ic-decisions"),
+  createDecision: (payload: {
+    deal_id: number;
+    meeting_date: string;
+    meeting_attendees: string[];
+    decision: string;
+    vote_results: Record<string, string>;
+    decision_rationale?: string;
+    recorded_by?: string;
+  }) =>
+    request<ICDecision>("/ic-decisions", {
+      method: "POST",
+      headers: { "X-User": "frontend@ic-platform.local" },
+      body: JSON.stringify(payload),
+    }),
+  listComments: (dealId: number) => request<CommentItem[]>(`/comments?deal_id=${dealId}`),
+  createComment: (payload: { deal_id: number; user: string; comment_text: string; tagged_section?: string }) =>
+    request<CommentItem>("/comments", {
+      method: "POST",
+      headers: { "X-User": "frontend@ic-platform.local" },
+      body: JSON.stringify(payload),
+    }),
+  listAuditLogs: (dealId?: number) =>
+    request<AuditLogItem[]>(
+      dealId !== undefined ? `/audit?entity_type=deal&entity_id=${dealId}&limit=200` : "/audit?limit=200",
+    ),
+  getDealMonitoring: (dealId: number) => request<DealMonitoring>(`/monitoring/deals/${dealId}`),
+  getPortfolioMonitoring: () => request<PortfolioMonitoring>("/monitoring/portfolio"),
 };
