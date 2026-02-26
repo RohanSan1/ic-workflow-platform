@@ -22,18 +22,9 @@ pdf2image==1.17.0
 pillow==10.4.0
 unstructured==0.16.8
 
-# AI/ML for Document Intelligence
-openai==1.54.3
-anthropic==0.39.0
-langchain==0.3.7
-langchain-community==0.3.5
-langchain-openai==0.2.5
+# AI/ML (free/open-source friendly)
 chromadb==0.5.11
 sentence-transformers==3.2.0
-
-# Azure Document Intelligence (optional)
-azure-ai-formrecognizer==3.3.3
-azure-storage-blob==12.23.1
 
 # Workflow Orchestration
 prefect==3.1.7
@@ -45,9 +36,7 @@ pandas==2.2.3
 numpy==2.1.2
 openpyxl==3.1.5
 
-# Notifications & Integrations
-sendgrid==6.11.0
-slack-sdk==3.33.3
+# Utilities
 python-dotenv==1.0.1
 httpx==0.27.2
 
@@ -64,5 +53,6 @@ pytest-cov==6.0.0
 loguru==0.7.2
 sentry-sdk==2.18.0
 prometheus-client==0.21.0
+
 # Backport for Python <3.10 tooling environments
 eval_type_backport==0.2.0; python_version < "3.10"

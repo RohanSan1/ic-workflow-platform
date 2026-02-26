@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 TEST_DB = Path("./test_ic_workflow.db")
 os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///./test_ic_workflow.db"
-os.environ["OPENAI_API_KEY"] = ""
+os.environ["AI_PROVIDER"] = "heuristic"
 
 from src.core.config import get_settings
 

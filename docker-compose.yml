@@ -33,6 +33,12 @@ services:
     environment:
       IS_PERSISTENT: "TRUE"
 
+  mailhog:
+    image: mailhog/mailhog:latest
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
   api:
     build: .
     command: uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload
@@ -42,6 +48,7 @@ services:
       - postgres
       - redis
       - chromadb
+      - mailhog
     env_file:
       - .env
     volumes:

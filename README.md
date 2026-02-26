@@ -4,15 +4,25 @@ A full-stack platform automating investment committee workflows end-to-end:
 
 - Deal intake and pipeline tracking
 - Multi-format document ingestion and OCR extraction
-- LLM-based structured metric extraction
+- Structured data extraction with free provider options
 - Due diligence checklist and task orchestration
 - Investment committee decision capture and vote analytics
 - Audit-trail persistence for compliance and post-investment monitoring
 
+## Free-Only Integration Policy
+
+This repository now runs with **free options only** by default.
+
+- Required API keys: **none**
+- Default extraction mode: `AI_PROVIDER=heuristic` (rule-based, zero API cost)
+- Optional local LLM mode: `AI_PROVIDER=ollama` (no API key, local model)
+- Optional free cloud mode: `AI_PROVIDER=huggingface` with free-tier token in `AI_API_KEY`
+- Notifications: SMTP (MailHog locally) and generic webhook
+
 ## System Architecture
 
 1. Document intelligence layer: parsing and OCR across PDF/PPTX/DOCX/TXT.
-2. Extraction engine: LLM-driven metric and thesis extraction.
+2. Extraction engine: heuristic first, optional free/local LLM provider.
 3. Workflow orchestration: status transitions + generated tasks + SLA checks.
 4. Collaboration layer: REST API + React dashboard.
 5. Compliance data layer: immutable audit logs and decision history.
@@ -36,7 +46,7 @@ cp .env.example .env
 2. Start dependencies:
 
 ```bash
-docker compose up -d postgres redis chromadb
+docker compose up -d postgres redis chromadb mailhog
 ```
 
 3. Install and run backend:
@@ -72,7 +82,31 @@ VITE_API_BASE_URL=http://localhost:8000/api/v1 npm run dev
 docker compose up --build
 ```
 
-This starts API + Celery worker + Celery beat + Postgres + Redis + ChromaDB.
+This starts API + Celery worker + Celery beat + Postgres + Redis + ChromaDB + MailHog.
+
+## Free AI Modes
+
+### 1) Heuristic (default, no key)
+
+```env
+AI_PROVIDER=heuristic
+```
+
+### 2) Ollama (local, no key)
+
+```env
+AI_PROVIDER=ollama
+AI_MODEL=llama3.1:8b
+OLLAMA_BASE_URL=http://localhost:11434
+```
+
+### 3) Hugging Face (free tier token)
+
+```env
+AI_PROVIDER=huggingface
+AI_API_KEY=hf_xxx
+HUGGINGFACE_MODEL=HuggingFaceH4/zephyr-7b-beta
+```
 
 ## Workflow Orchestration
 
@@ -91,14 +125,4 @@ This starts API + Celery worker + Celery beat + Postgres + Redis + ChromaDB.
 
 - All API write operations support actor attribution via `X-User` header.
 - Mutations emit audit records in `audit_logs`.
-- Secrets and API keys are intentionally blank in `.env.example`.
-
-## API Keys You Must Provide
-
-Set these in `.env` when integrating live services:
-
-- `OPENAI_API_KEY`
-- `ANTHROPIC_API_KEY` (optional)
-- `AZURE_FORM_RECOGNIZER_ENDPOINT` + `AZURE_FORM_RECOGNIZER_KEY` (optional)
-- `SENDGRID_API_KEY` (optional)
-- `SLACK_WEBHOOK_URL` (optional)
+- Secrets remain out of source control (`.env` ignored).

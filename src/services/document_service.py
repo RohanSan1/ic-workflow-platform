@@ -18,7 +18,13 @@ class DocumentService:
         settings = get_settings()
         self.ingestion = DocumentIngestionService(settings.local_storage_path)
         self.extractor = DocumentExtractor()
-        self.llm_extractor = LLMDataExtractor(settings.openai_api_key, settings.openai_model)
+        self.llm_extractor = LLMDataExtractor(
+            provider=settings.ai_provider,
+            model=settings.ai_model,
+            api_key=settings.ai_api_key,
+            ollama_base_url=settings.ollama_base_url,
+            huggingface_model=settings.huggingface_model,
+        )
 
     async def upload_document(
         self,
@@ -63,29 +69,37 @@ class DocumentService:
         extraction_result = self.extractor.extract_text(document.file_path, document.file_type or "")
         document.raw_text = extraction_result.get("text")
 
-        llm_structured = {}
+        metrics_payload: dict = {}
+        thesis_payload: dict = {}
         if document.raw_text:
-            llm_response = self.llm_extractor.extract_deal_metrics(
+            metrics_response = self.llm_extractor.extract_deal_metrics(
                 document.raw_text,
                 document.document_type.value if document.document_type else "other",
             )
-            llm_structured = llm_response.get("extracted_data", {})
+            metrics_payload = metrics_response.get("extracted_data", {})
+            thesis_payload = self.llm_extractor.extract_investment_thesis(document.raw_text)
 
         document.structured_data = {
             "extraction": extraction_result,
-            "metrics": llm_structured,
+            "metrics": metrics_payload,
+            "thesis": thesis_payload,
         }
         document.processing_status = "completed"
         document.processing_completed_at = datetime.utcnow()
         document.is_processed = True
 
-        # Roll up extracted metrics into the parent deal.
         deal = await db.get(Deal, document.deal_id)
         if deal is not None:
             existing = deal.extracted_metrics or {}
-            metrics_key = document.filename
-            existing[metrics_key] = llm_structured
+            existing[document.filename] = metrics_payload
             deal.extracted_metrics = existing
+
+            if thesis_payload:
+                deal.investment_thesis = thesis_payload.get("thesis") or deal.investment_thesis
+                if thesis_payload.get("risks"):
+                    deal.key_risks = thesis_payload.get("risks")
+                if thesis_payload.get("opportunities"):
+                    deal.key_opportunities = thesis_payload.get("opportunities")
 
         await db.commit()
         await db.refresh(document)

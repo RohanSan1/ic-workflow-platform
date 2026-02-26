@@ -3,7 +3,6 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import List
 
-from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -28,16 +27,19 @@ class Settings(BaseSettings):
     local_storage_path: str = "./data/uploads"
     max_upload_size_mb: int = 100
 
-    openai_api_key: str = ""
-    openai_model: str = "gpt-4o"
-    anthropic_api_key: str = ""
+    ai_provider: str = "heuristic"  # heuristic | ollama | huggingface
+    ai_model: str = "llama3.1:8b"
+    ai_api_key: str = ""
+    ollama_base_url: str = "http://localhost:11434"
+    huggingface_model: str = "HuggingFaceH4/zephyr-7b-beta"
 
-    azure_form_recognizer_endpoint: str = ""
-    azure_form_recognizer_key: str = ""
-
-    sendgrid_api_key: str = ""
-    from_email: str = "notifications@yourfirm.com"
-    slack_webhook_url: str = ""
+    smtp_host: str = ""
+    smtp_port: int = 1025
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_use_tls: bool = False
+    from_email: str = "notifications@localhost"
+    notification_webhook_url: str = ""
 
     ic_approval_stages: str = "analyst_review,risk_review,legal_review,ic_vote"
     ic_quorum_required: int = 3
