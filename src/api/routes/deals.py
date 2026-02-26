@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -90,12 +90,12 @@ async def update_deal(
     return deal
 
 
-@router.delete("/{deal_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{deal_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
 async def delete_deal(
     deal_id: int,
     db: AsyncSession = Depends(get_db),
     actor: str = Depends(get_actor),
-) -> None:
+) -> Response:
     deal = await db.get(Deal, deal_id)
     if deal is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deal not found")
@@ -110,3 +110,5 @@ async def delete_deal(
         action="deleted",
         user=actor,
     )
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
