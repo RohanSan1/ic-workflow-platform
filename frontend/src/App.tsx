@@ -231,7 +231,7 @@ export default function App() {
             <h2>New Deal Intake</h2>
             {Object.entries(form).map(([key, value]) => (
               <label key={key}>
-                <span>{key.replaceAll("_", " ")}</span>
+                <span>{key.replace(/_/g, " ")}</span>
                 <input
                   value={value}
                   onChange={(event) => setForm((state) => ({ ...state, [key]: event.target.value }))}
