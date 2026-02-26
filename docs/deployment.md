@@ -33,6 +33,7 @@ env:
 ## 3) Container Deployment
 
 Use the included `docker-compose.yml` for self-hosted deployment.
+The compose file injects container-safe defaults for DB/Redis/SMTP hosts (`postgres`, `redis`, `mailhog`), so your local `.env` can stay on localhost values for non-container runs.
 
 ```bash
 docker compose pull

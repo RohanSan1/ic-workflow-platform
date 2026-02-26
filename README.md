@@ -86,6 +86,7 @@ docker compose up --build
 ```
 
 This starts API + Celery worker + Celery beat + Postgres + Redis + ChromaDB + MailHog + Frontend (`http://localhost:5173`).
+Container services auto-wire DB/Redis/SMTP hosts internally, so no `.env` host rewrites are needed for Docker.
 
 ## Free AI Modes
 
